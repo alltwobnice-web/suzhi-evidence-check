@@ -243,6 +243,27 @@ try {
         $c.steps[0].evidence_ids = @('P~6')
         $c.steps[0].Remove('asserted_realization')
     }
+    $shapeFixture = { param($g,$c,$i)
+        & $paragraph $g $c $i
+        $g.documents[0].format=$i.doc.format='pptx'
+        $ev=$g.evidence[0]
+        $ev.kind=$i.blocks[0].type='shape_text'
+        $ev.loc=@{slide=5;shape='说明框';shape_id='12'}
+        $i.blocks[0].loc=$ev.loc.Clone()
+        $i.blocks+=@{id='P2';type='shape_text';text='同句。不同。同句。';loc=@{slide=6;shape='说明框';shape_id='12'}}
+    }
+    Scenario 'PPT文本框句子' 0 'REFERENCE_OK,QUOTE_OK' $shapeFixture
+    Scenario '同名文本框跨页' 1 'REFERENCE_OK,LOCATION_MISMATCH' { param($g,$c,$i)
+        & $shapeFixture $g $c $i
+        $g.evidence[0].block='P2'
+    } { param($r)
+        $d=$r.steps[0].checks[1]
+        Require ($d.expected -ceq '5' -and $d.observed -ceq '6') '应指出错页'
+    }
+    Scenario 'PPT文本框坐标不足' 3 'REFERENCE_OK,LOCATION_AMBIGUOUS' { param($g,$c,$i)
+        & $shapeFixture $g $c $i
+        $g.evidence[0].loc.Remove('slide')
+    }
     Scenario '关系句子' 0 'REFERENCE_OK,QUOTE_OK' $paragraph
     Scenario '错误句子偏移' 1 'REFERENCE_OK,QUOTE_MISMATCH' { param($g,$c,$i)
         & $paragraph $g $c $i

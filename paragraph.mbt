@@ -1,8 +1,9 @@
 ///|
-fn verify_paragraph(
+fn verify_block(
   ev : Node,
   quote : String?,
   ir : DocumentIR,
+  evidence_kind : String,
   origin : Origin,
   checks : Array[Check],
 ) -> Unit raise InputError {
@@ -18,24 +19,61 @@ fn verify_paragraph(
       origin.check(
         "LOCATION_NOT_FOUND",
         Fail,
-        "找不到引文指定的段落",
+        "找不到引文指定的文本块",
         expected?=block_id,
       ),
     )
     return
   }
   let kind : String? = block.optional("type")
-  if kind is Some(actual) && actual != "paragraph" {
+  if kind is Some(actual) && actual != evidence_kind {
     checks.push(
       origin.check(
         "LOCATION_MISMATCH",
         Fail,
-        "IR 块类型与普通段落不符",
-        expected="paragraph",
+        "IR 块类型与证据类型不符",
+        expected=evidence_kind,
         observed=actual,
       ),
     )
     return
+  }
+  if evidence_kind == "shape_text" {
+    guard kind == Some("shape_text") &&
+      ev.nested_location() is Some(want) &&
+      block.nested_location() is Some(got) else {
+      checks.push(ambiguous_location(origin))
+      return
+    }
+    let slide : Int32? = want.optional("slide")
+    let name : String? = want.optional("shape")
+    let id : Json? = want.optional("shape_id")
+    guard slide is Some(n) &&
+      n > 0 &&
+      ((name is Some(s) && !s.is_empty()) || id is Some(_)) else {
+      checks.push(ambiguous_location(origin))
+      return
+    }
+    for field in ["slide", "shape", "shape_id"] {
+      if want.optional(field) is Some(expected) {
+        guard got.optional(field) is Some(observed) else {
+          checks.push(ambiguous_location(origin))
+          return
+        }
+        if expected != observed {
+          checks.push(
+            origin.check(
+              "LOCATION_MISMATCH",
+              Fail,
+              "幻灯片文本框坐标 " + field + " 不符",
+              expected=location_label(expected),
+              observed=location_label(observed),
+            ),
+          )
+          return
+        }
+      }
+    }
   }
   compare_text(block, block.optional("text"), quote, origin, checks, offset?)
 }

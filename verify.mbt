@@ -129,6 +129,7 @@ fn verify_reference(
     None => source.bind(ir => ir.format)
   }
   if kind != "paragraph" &&
+    !(kind == "shape_text" && source_format == Some("pptx")) &&
     !((kind == "table_cell" || kind == "table_row") &&
     office_table(source_format)) {
     checks.push(
@@ -157,7 +158,7 @@ fn verify_reference(
   }
   guard source is Some(ir) else { return }
   if kind == "paragraph" {
-    verify_paragraph(ev, quote, ir, origin, checks)
+    verify_block(ev, quote, ir, kind, origin, checks)
   } else if ir.format is Some(actual) &&
     source_format is Some(expected) &&
     actual != expected {
@@ -170,6 +171,8 @@ fn verify_reference(
         observed=actual,
       ),
     )
+  } else if kind == "shape_text" {
+    verify_block(ev, quote, ir, kind, origin, checks)
   } else if kind == "table_row" {
     verify_row(ev, quote, ir, source_format, origin, checks)
   } else {
