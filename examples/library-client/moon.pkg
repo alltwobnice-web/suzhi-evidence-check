@@ -1,0 +1,5 @@
+import {
+  "suzhi/evidence-check" @checker,
+}
+
+pkgtype(kind: "executable")

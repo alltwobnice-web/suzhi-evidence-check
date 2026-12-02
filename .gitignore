@@ -2,3 +2,5 @@
 /.mooncakes/
 /.verify/
 /bin/
+/examples/library-client/_build/
+/examples/library-client/.mooncakes/

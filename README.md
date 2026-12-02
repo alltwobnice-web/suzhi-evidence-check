@@ -111,6 +111,8 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 }
 ```
 
+独立模块 [audit-client](examples/library-client) 通过自身 `moon.mod` 声明依赖。进入其目录运行 `moon run --target native .`，输出 `S1 QUOTE_MISMATCH：已归档 / 待归档`。`moon test --target native -p example/audit-client` 会从库外断言报告状态和期望、实际字段。示例的 `moon.work` 使用同次检出的库源码。
+
 ## 验收记录
 
 | 项目 | Windows x64 本机结果 |
