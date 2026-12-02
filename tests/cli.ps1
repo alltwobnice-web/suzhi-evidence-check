@@ -3,7 +3,14 @@ param([string]$Executable)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if (!$Executable) { $Executable = Join-Path $root '_build/native/debug/build/cmd/check/check.exe' }
+if (!$Executable) {
+    $buildOutput = & moon -C $root build cmd/check --target native --output-json
+    if ($LASTEXITCODE -ne 0) { throw 'MoonBit native build failed' }
+    $artifacts = @($buildOutput | Where-Object { $_.StartsWith('{') } | ConvertFrom-Json |
+        Where-Object { $_.'$message_type' -eq 'artifact' -and $_.package -eq 'suzhi/evidence-check/cmd/check' -and $_.target_backend -eq 'native' })
+    if ($artifacts.Count -ne 1) { throw 'Expected one native check executable from moon build' }
+    $Executable = $artifacts[0].path
+}
 $exe = (Resolve-Path -LiteralPath $Executable).Path
 $basic = Join-Path $root 'examples/basic'
 $build = [IO.Path]::GetFullPath((Join-Path $root '_build'))

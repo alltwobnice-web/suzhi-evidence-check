@@ -32,11 +32,12 @@ Windows 上需要 MoonBit 工具链与可用的原生 C 编译环境。首次构
 moon version
 moon check --target native
 moon test --target native
-moon build --target native
 pwsh -NoProfile -File tests/cli.ps1
 moon run --target native cmd/check -- verify --graph examples/basic/graph.json --ir-dir examples/basic/ir --chain examples/basic/chain.json --format json
 moon run --target native cmd/check -- verify --graph examples/basic/graph-wrong-row.json --ir-dir examples/basic/ir --chain examples/basic/chain-wrong-row.json --format text
 ```
+
+默认运行 `tests/cli.ps1` 会从当前源码构建原生程序，使用本次构建报告的可执行文件。要验收已有发布包，可运行 `pwsh -File tests/cli.ps1 -Executable ./bin/suzhi-check.exe`。
 
 从源码检出后，可以用以下命令生成同名独立程序。这里创建的 `bin` 目录只存放本机构建产物。
 
