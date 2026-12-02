@@ -47,7 +47,7 @@ fn verify_block(
     }
     let slide : Int32? = want.optional("slide")
     let name : String? = want.optional("shape")
-    let id : Json? = want.optional("shape_id")
+    let id = want.coordinate("shape_id")
     guard slide is Some(n) &&
       n > 0 &&
       ((name is Some(s) && !s.is_empty()) || id is Some(_)) else {
@@ -55,8 +55,8 @@ fn verify_block(
       return
     }
     for field in ["slide", "shape", "shape_id"] {
-      if want.optional(field) is Some(expected) {
-        guard got.optional(field) is Some(observed) else {
+      if want.coordinate(field) is Some(expected) {
+        guard got.coordinate(field) is Some(observed) else {
           checks.push(ambiguous_location(origin))
           return
         }

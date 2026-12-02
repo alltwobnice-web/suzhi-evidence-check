@@ -95,7 +95,7 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 | --- | --- |
 | 0 | `pass`。所有已请求的检查均通过。 |
 | 1 | `fail`。有具体错误，如缺证、引错位置、非事实来源、引文或状态冲突。 |
-| 2 | `INPUT_ERROR`。路径、编码、JSON、版本、索引键或输入字段出错。诊断写入 stderr，stdout 为空。 |
+| 2 | `INPUT_ERROR`。路径、编码、JSON、版本、索引键或输入字段出错。页码和幻灯片编号要求整数，工作表和文本框名称要求字符串。诊断写入 stderr，stdout 为空。 |
 | 3 | `review`。存在需要人工判断的检查项，如缺 IR、类型未支持、缺来源文本或状态未知。 |
 
 遇到能独立判断的问题会保留各项结果，按 `fail > review > pass` 汇总。因此缺一份 IR 可以与同一步的明确状态矛盾一同出现在报告中。
@@ -125,7 +125,7 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 工具链 | `moon 0.1.20261126 (ccd306a)`，`moonc v1.0.0-rc1+3c0520448`，配套 `moonbitlang/core`。 |
 | 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
 | 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
-| 原生 CLI | 已运行，78/78 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
+| 原生 CLI | 已运行，80/80 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
 | 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。初版的 Excel 单元格和段落抽查通过。扩展定位器逐条比对 1,201 个 PDF/Word/PPT 单元格、397 个整行和 137 个 PPT 形状文本。1,735 项均通过，其中 298 项沿用原有事件或关系，1,437 项使用仅供定位器验证的临时关系。随源码交付的示例均为自制材料。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
 | 跨平台 CI | [Windows 与 Linux 双端通过记录](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/runs/46900142779)。每次推送在 Windows Server 2022 和 Ubuntu 24.04 构建，并运行核心、CLI 验收与库外调用方测试。各次执行结果见 [Native verification](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/workflows/native.yml)。macOS 尚未验证。 |

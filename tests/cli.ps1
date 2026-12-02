@@ -307,6 +307,11 @@ try {
     Scenario '版本错误' 2 '图谱.json.schema' { param($g) $g.schema='hkg-graph/1' }
     Scenario 'IR版本错误' 2 '.JSON.ir_version' { param($g,$c,$i) $i.ir_version='0.2' }
     Scenario '链版本错误' 2 '步骤.json.schema' { param($g,$c) $c.schema='suzhi-chain/2' }
+    Scenario '工作表字段类型错' 2 '.loc.sheet' { param($g) $g.evidence[0].loc.sheet=42 }
+    Scenario 'IR幻灯片字段类型错' 2 '.loc.slide' { param($g,$c,$i)
+        & $shapeFixture $g $c $i
+        $i.blocks[0].loc.slide='5'
+    }
     Scenario '字段类型错' 2 '.loc.row' { param($g) $g.evidence[0].loc.row='108' }
     Scenario '步骤重复' 2 '.steps[1].step_id' { param($g,$c) $c.steps += $c.steps[0] }
     Scenario '证据重复' 2 '.evidence[1].id' { param($g) $g.evidence += $g.evidence[0] }

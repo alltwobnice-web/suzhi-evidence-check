@@ -8,6 +8,29 @@ fn Node::nested_location(self : Node) -> Node? raise InputError {
 }
 
 ///|
+/// Read location coordinates through their schema before comparing their values.
+fn Node::coordinate(self : Node, field : String) -> Json? raise InputError {
+  guard self.lookup(field) is Some(value) && !(value is Null) else {
+    return None
+  }
+  match field {
+    "page" | "slide" => {
+      let _ : Int32 = self.field(field)
+    }
+    "sheet" | "shape" => {
+      let _ : String = self.field(field)
+    }
+    "section" =>
+      if !(value is String(_)) {
+        let _ : Array[String] = self.field(field)
+      }
+    "shape_id" => if !(value is String(_)) { let _ : Int32 = self.field(field) }
+    _ => raise InputError("\{self.path}.\{field} 未知定位字段")
+  }
+  Some(value)
+}
+
+///|
 fn ambiguous_location(origin : Origin) -> Check {
   origin.check(
     "LOCATION_AMBIGUOUS",
@@ -62,15 +85,15 @@ fn resolve_row(
   }
   let table_loc = table.node.nested_location()
   for field in ["sheet", "page", "slide", "section"] {
-    let expected : Json? = loc.optional(field)
+    let expected = loc.coordinate(field)
     if expected is None && !(field == "sheet" && format == Some("xlsx")) {
       continue
     }
     let observed : Json? = if field == "page" {
-      row.node.optional("page")
+      row.node.coordinate("page")
     } else {
       match table_loc {
-        Some(tloc) => tloc.optional(field)
+        Some(tloc) => tloc.coordinate(field)
         None => None
       }
     }
