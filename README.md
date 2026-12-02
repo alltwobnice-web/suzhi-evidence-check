@@ -123,7 +123,7 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 原生 CLI | 已运行，78/78 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
 | 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。抽取一个 Excel 单元格和一个有句子偏移的段落，两步均为 `pass`。随源码交付的示例均为自制材料。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
-| 其他平台 | Linux、macOS 未运行，本轮验收环境为 Windows。 |
+| 跨平台 CI | 每次推送在 Windows Server 2022 和 Ubuntu 24.04 构建，并运行核心、CLI 验收与库外调用方测试。各次执行结果见 [Native verification](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/workflows/native.yml)。macOS 尚未验证。 |
 
 ## 许可证
 

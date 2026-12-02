@@ -1,0 +1,40 @@
+name: Native verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      MOONBIT_INSTALL_VERSION: 1.0.0-rc1+3c0520448
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install MoonBit on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moon-install.sh"
+          bash "$RUNNER_TEMP/moon-install.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install MoonBit on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'moon-install.ps1'
+          Invoke-WebRequest https://cli.moonbitlang.com/install/powershell.ps1 -OutFile $installer
+          & $installer
+          Join-Path $env:USERPROFILE '.moon/bin' >> $env:GITHUB_PATH
+      - run: moon version --all
+      - run: moon check --target native --deny-warn
+      - run: moon test --target native
+      - name: Build native CLI and run acceptance suite
+        shell: pwsh
+        run: ./tests/cli.ps1
+      - name: Test external library consumer
+        run: moon -C examples/library-client test --target native -p example/audit-client
