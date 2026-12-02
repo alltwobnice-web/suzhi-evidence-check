@@ -113,7 +113,7 @@ fn verify_cell(
   origin : Origin,
   checks : Array[Check],
 ) -> Unit raise InputError {
-  guard resolve_row(ev, ir, format, origin, checks) is Some((_, row)) else {
+  guard resolve_row(ev, ir, format, origin, checks) is Some((table, row)) else {
     return
   }
   let col : String? = ev.child("loc").optional("col")
@@ -137,7 +137,15 @@ fn verify_cell(
     checks.push(ambiguous_location(origin))
     return
   }
-  compare_text(cell, cell.optional("text"), quote, origin, checks)
+  let address = if format == Some("xlsx") &&
+    table.node.nested_location() is Some(loc) {
+    let sheet : String = loc.field("sheet")
+    let number : Int32 = row.node.field("row")
+    Some("\{sheet}!\{c}\{number}")
+  } else {
+    None
+  }
+  compare_text(cell, cell.optional("text"), quote, origin, checks, address?)
 }
 
 ///|

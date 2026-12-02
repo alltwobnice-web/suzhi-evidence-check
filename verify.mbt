@@ -6,22 +6,37 @@ fn compare_text(
   origin : Origin,
   checks : Array[Check],
   offset? : Int32,
+  address? : String,
 ) -> Unit raise InputError {
   let ir_cite : String? = ir.optional("cite")
-  if origin.cite is Some(graph_cite) &&
-    !graph_cite.is_empty() &&
-    ir_cite is Some(actual) &&
-    !actual.is_empty() &&
-    graph_cite != actual {
-    checks.push(
-      origin.check(
-        "LOCATION_MISMATCH",
-        Fail,
-        "图谱和解析材料的出处不同",
-        expected=graph_cite,
-        observed=actual,
-      ),
-    )
+  if origin.cite is Some(graph_cite) && !graph_cite.trim().is_empty() {
+    let source_cite = match ir_cite {
+      Some(s) if !s.trim().is_empty() => Some(s)
+      _ => address
+    }
+    match source_cite {
+      Some(actual) if actual != graph_cite =>
+        checks.push(
+          origin.check(
+            "LOCATION_MISMATCH",
+            Fail,
+            "图谱显示出处与来源位置不同",
+            expected=graph_cite,
+            observed=actual,
+          ),
+        )
+      None =>
+        checks.push(
+          origin.check(
+            "CITE_UNVERIFIABLE",
+            Review,
+            "来源没有可独立核对的显示出处",
+            expected=graph_cite,
+            observed?=ir_cite,
+          ),
+        )
+      _ => ()
+    }
   }
   guard raw is Some(text) else {
     checks.push(

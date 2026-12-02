@@ -264,6 +264,24 @@ try {
         & $shapeFixture $g $c $i
         $g.evidence[0].loc.Remove('slide')
     }
+    Scenario '显示出处错但原文正确' 1 'REFERENCE_OK,LOCATION_MISMATCH,QUOTE_OK,STATUS_OK' { param($g,$c,$i)
+        $g.evidence[0].cite='里程碑!J109'
+        $i.tables[0].rows[0].cells[0].Remove('cite')
+    } { param($r)
+        $diff=$r.steps[0].checks[1]
+        Require ($diff.expected -ceq '里程碑!J109' -and $diff.observed -ceq '里程碑!J108') '应独立重建 Excel 地址'
+    }
+    Scenario 'Excel独立确认出处' 0 $ok { param($g,$c,$i) $i.tables[0].rows[0].cells[0].Remove('cite') }
+    Scenario '段落显示出处无法独证' 3 'REFERENCE_OK,CITE_UNVERIFIABLE,QUOTE_OK' { param($g,$c,$i)
+        & $paragraph $g $c $i
+        $g.evidence[0].cite='第九段'
+    }
+    Scenario '相同段落文字错显示出处' 1 'REFERENCE_OK,LOCATION_MISMATCH,QUOTE_OK' { param($g,$c,$i)
+        & $paragraph $g $c $i
+        $g.evidence[0].cite='第九段'
+        $i.blocks[0].cite='第二段'
+        $i.blocks+=@{id='Q';type='paragraph';cite='第九段';text=$i.blocks[0].text}
+    }
     Scenario '关系句子' 0 'REFERENCE_OK,QUOTE_OK' $paragraph
     Scenario '错误句子偏移' 1 'REFERENCE_OK,QUOTE_MISMATCH' { param($g,$c,$i)
         & $paragraph $g $c $i

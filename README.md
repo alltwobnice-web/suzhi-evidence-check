@@ -68,6 +68,8 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 | 事件状态 | `actual / planned / forecast / requested / proposed / negated / hypothetical / question / unknown`。明确冲突为 `fail`，任一方未知或图谱缺状态为 `review`。省略声明则省略此项。 |
 | 其他证据 | 图片视觉节点、隐藏文字及其他未支持的类型返回 `UNSUPPORTED_EVIDENCE_KIND / review`。位置存在但缺少来源文字返回 `SOURCE_TEXT_MISSING / review`。 |
 
+图谱声明了显示出处时，优先对照 IR 的 `cite`。Excel 单元格缺少 `cite` 时可由工作表、列键、行号重建地址；其他来源缺少独立出处时报告 `CITE_UNVERIFIABLE / review`，同时保留引文比对结果。
+
 引文规则按顺序执行 NFKC、统一横线、合并空白、去首尾空白与码点截断。保留数字、负号、单位和否定词。比对对象是图谱引文和 IR 中指定位置的文字；原始 Office 文件的解析质量、自然语言结论的语义和步骤间的因果关系仍需人工判断。
 
 ## 报告与退出码
@@ -106,7 +108,7 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 工具链 | `moon 0.1.20261126 (ccd306a)`，`moonc v1.0.0-rc1+3c0520448`，配套 `moonbitlang/core`。 |
 | 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
 | 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
-| 原生 CLI | 已运行，72/72 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
+| 原生 CLI | 已运行，76/76 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
 | 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。抽取一个 Excel 单元格和一个有句子偏移的段落，两步均为 `pass`。随源码交付的示例均为自制材料。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
 | 其他平台 | Linux、macOS 未运行，本轮验收环境为 Windows。 |
