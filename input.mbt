@@ -137,16 +137,22 @@ fn read_graph(root : Node) -> Graph raise InputError {
 }
 
 ///|
+priv struct TableRow {
+  node : Node
+  cells : Map[String, Node?]
+}
+
+///|
 priv struct Table {
-  sheet : String?
-  rows : Map[Int32, Map[String, Node]]
+  node : Node
+  rows : Map[Int32, TableRow?]
 }
 
 ///|
 priv struct DocumentIR {
   format : String?
   blocks : Map[String, Node]
-  tables : Map[String, Table]
+  tables : Map[String, Table?]
 }
 
 ///|
@@ -156,11 +162,37 @@ fn Node::document_format(self : Node) -> String? raise InputError {
     return Some(value.to_lower())
   }
   let file : String? = self.optional("file")
-  if file is Some(name) && name.to_lower().has_suffix(".xlsx") {
-    Some("xlsx")
-  } else {
-    None
+  if file is Some(name) {
+    for ext in ["xlsx", "pdf", "docx", "pptx"] {
+      if name.to_lower().has_suffix("." + ext) {
+        return Some(ext)
+      }
+    }
   }
+  None
+}
+
+///|
+fn[K : Hash + Eq + Show, V] index_location(
+  index : Map[K, V?],
+  key : K,
+  value : V,
+  strict : Bool,
+  path : String,
+) -> Unit raise InputError {
+  if index.contains(key) {
+    if strict {
+      raise InputError("\{path} 索引键重复 \{key}")
+    }
+    index[key] = None
+  } else {
+    index[key] = Some(value)
+  }
+}
+
+///|
+fn office_table(format : String?) -> Bool {
+  format is Some("xlsx" | "pdf" | "docx" | "pptx")
 }
 
 ///|
@@ -176,20 +208,36 @@ fn read_ir(sources : Array[Source]) -> Map[String, DocumentIR] raise InputError 
     for table in root.entries("tables") {
       let key = table.id("id")
       let rows = Map([])
-      let mut sheet = None
-      if format == Some("xlsx") || format is None {
-        match table.lookup("loc") {
-          Some(Object(_)) => sheet = table.child("loc").optional("sheet")
-          None | Some(Null) => ()
-          _ => raise InputError("\{table.path}.loc 应为对象")
-        }
+      let strict = !(format is Some("pdf" | "docx" | "pptx"))
+      if office_table(format) || format is None {
         for row in table.entries("rows") {
           let number : Int32 = row.field("row")
-          let cells = row.index("cells", "col")
-          insert_unique(rows, number, cells, "\{row.path}.row")
+          let cells = Map([])
+          for cell in row.entries("cells") {
+            index_location(
+              cells,
+              cell.id("col"),
+              cell,
+              strict,
+              "\{cell.path}.col",
+            )
+          }
+          index_location(
+            rows,
+            number,
+            { node: row, cells, },
+            strict,
+            "\{row.path}.row",
+          )
         }
       }
-      insert_unique(tables, key, { sheet, rows, }, "\{table.path}.id")
+      index_location(
+        tables,
+        key,
+        { node: table, rows, },
+        strict,
+        "\{table.path}.id",
+      )
     }
     let blocks = root.index("blocks", "id")
     insert_unique(docs, id, { format, tables, blocks, }, "\{doc.path}.doc_id")

@@ -53,58 +53,6 @@ fn compare_text(
 }
 
 ///|
-fn verify_cell(
-  ev : Node,
-  quote : String?,
-  ir : DocumentIR,
-  origin : Origin,
-  checks : Array[Check],
-) -> Unit raise InputError {
-  let missing = origin.check(
-    "LOCATION_NOT_FOUND",
-    Fail,
-    "未找到指定表、工作表、行号或列键",
-  )
-  guard ev.lookup("loc") is Some(value) && !(value is Null) else {
-    checks.push(missing)
-    return
-  }
-  let loc = ev.child("loc")
-  let key : String? = loc.optional("table")
-  let sheet : String? = loc.optional("sheet")
-  let row : Int32? = loc.optional("row")
-  let col : String? = loc.optional("col")
-  guard key is Some(id) &&
-    ir.tables.get(id) is Some(table) &&
-    sheet is Some(expected) &&
-    !expected.is_empty() &&
-    table.sheet is Some(actual) else {
-    checks.push(missing)
-    return
-  }
-  if expected != actual {
-    checks.push(
-      origin.check(
-        "LOCATION_MISMATCH",
-        Fail,
-        "工作表名称不符",
-        expected~,
-        observed=actual,
-      ),
-    )
-    return
-  }
-  guard row is Some(r) &&
-    col is Some(c) &&
-    table.rows.get(r) is Some(cells) &&
-    cells.get(c) is Some(cell) else {
-    checks.push(missing)
-    return
-  }
-  compare_text(cell, quote, origin, checks)
-}
-
-///|
 fn verify_reference(
   id : String,
   direct : Array[String],
@@ -181,7 +129,7 @@ fn verify_reference(
     None => source.bind(ir => ir.format)
   }
   if kind != "paragraph" &&
-    !(kind == "table_cell" && source_format == Some("xlsx")) {
+    !(kind == "table_cell" && office_table(source_format)) {
     checks.push(
       origin.check(
         "UNSUPPORTED_EVIDENCE_KIND",
@@ -209,18 +157,20 @@ fn verify_reference(
   guard source is Some(ir) else { return }
   if kind == "paragraph" {
     verify_paragraph(ev, quote, ir, origin, checks)
-  } else if ir.format is Some(actual) && actual != "xlsx" {
+  } else if ir.format is Some(actual) &&
+    source_format is Some(expected) &&
+    actual != expected {
     checks.push(
       origin.check(
         "LOCATION_MISMATCH",
         Fail,
         "解析文档格式与图谱不符",
-        expected="xlsx",
+        expected~,
         observed=actual,
       ),
     )
   } else {
-    verify_cell(ev, quote, ir, origin, checks)
+    verify_cell(ev, quote, ir, source_format, origin, checks)
   }
 }
 

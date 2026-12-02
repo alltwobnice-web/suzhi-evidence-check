@@ -115,6 +115,34 @@ try {
     Scenario '出处矛盾' 1 'REFERENCE_OK,LOCATION_MISMATCH,QUOTE_OK,STATUS_OK' { param($g)
         $g.evidence[0].cite = '里程碑!J109'
     }
+    foreach ($format in @('pdf','docx','pptx')) {
+        $office = { param($g,$i)
+            $g.documents[0].format = $i.doc.format = $format
+            $loc = $g.evidence[0].loc
+            $loc.Remove('sheet')
+            $i.tables[0].loc = @{}
+            switch ($format) {
+                pdf { $loc.page = $i.tables[0].rows[0].page = 4; $i.tables[0].rows[1].page = 4 }
+                pptx { $loc.slide = $i.tables[0].loc.slide = 5 }
+                docx { $loc.section = $i.tables[0].loc.section = @('排期') }
+            }
+            $g.evidence[0].cite = $i.tables[0].rows[0].cells[0].cite = "$format 表1 第108行 J列"
+            $i.tables[0].rows[1].cells[0].cite = "$format 表1 第109行 J列"
+        }
+        Scenario "$format 单元格" 0 $ok { param($g,$c,$i) & $office $g $i }
+        Scenario "$format 错格" 1 'REFERENCE_OK,QUOTE_MISMATCH,STATUS_OK' { param($g,$c,$i)
+            & $office $g $i
+            $g.evidence[0].loc.row=109
+            $g.evidence[0].cite=$i.tables[0].rows[1].cells[0].cite
+        } { param($r)
+            $d=$r.steps[0].checks[1]
+            Require ($d.cite -ceq "$format 表1 第109行 J列" -and $d.observed -ceq '周五复核库存') '单元格定位错误'
+        }
+        Scenario "$format 歧义" 3 'REFERENCE_OK,LOCATION_AMBIGUOUS,STATUS_OK' { param($g,$c,$i)
+            & $office $g $i
+            $i.tables[0].rows += $i.tables[0].rows[0]
+        }
+    }
     Scenario '工作表矛盾' 1 'REFERENCE_OK,LOCATION_MISMATCH,STATUS_OK' { param($g)
         $g.evidence[0].loc.sheet = '另一个工作表'
     }
