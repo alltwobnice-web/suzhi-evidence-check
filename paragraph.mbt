@@ -37,7 +37,7 @@ fn verify_paragraph(
     )
     return
   }
-  compare_text(block, quote, origin, checks, offset?)
+  compare_text(block, block.optional("text"), quote, origin, checks, offset?)
 }
 
 // Upstream first searches the raw block, then its normalized form. Only the

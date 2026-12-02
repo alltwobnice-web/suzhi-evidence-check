@@ -1,6 +1,7 @@
 ///|
 fn compare_text(
   ir : Node,
+  raw : String?,
   expected : String?,
   origin : Origin,
   checks : Array[Check],
@@ -22,7 +23,6 @@ fn compare_text(
       ),
     )
   }
-  let raw : String? = ir.optional("text")
   guard raw is Some(text) else {
     checks.push(
       origin.check(
@@ -129,7 +129,8 @@ fn verify_reference(
     None => source.bind(ir => ir.format)
   }
   if kind != "paragraph" &&
-    !(kind == "table_cell" && office_table(source_format)) {
+    !((kind == "table_cell" || kind == "table_row") &&
+    office_table(source_format)) {
     checks.push(
       origin.check(
         "UNSUPPORTED_EVIDENCE_KIND",
@@ -169,6 +170,8 @@ fn verify_reference(
         observed=actual,
       ),
     )
+  } else if kind == "table_row" {
+    verify_row(ev, quote, ir, source_format, origin, checks)
   } else {
     verify_cell(ev, quote, ir, source_format, origin, checks)
   }

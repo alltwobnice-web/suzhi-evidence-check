@@ -137,5 +137,46 @@ fn verify_cell(
     checks.push(ambiguous_location(origin))
     return
   }
-  compare_text(cell, quote, origin, checks)
+  compare_text(cell, cell.optional("text"), quote, origin, checks)
+}
+
+///|
+/// Rebuild the producer's unnormalized row quote in IR cell order. Missing
+/// columns have no cell; a present whitespace-only value is still a value.
+fn verify_row(
+  ev : Node,
+  quote : String?,
+  ir : DocumentIR,
+  format : String?,
+  origin : Origin,
+  checks : Array[Check],
+) -> Unit raise InputError {
+  guard resolve_row(ev, ir, format, origin, checks) is Some((table, row)) else {
+    return
+  }
+  let names : Map[String, String] = Map([])
+  if table.node.lookup("columns") is Some(_) {
+    for column in table.node.entries("columns") {
+      let key = column.id("key")
+      if names.contains(key) {
+        checks.push(ambiguous_location(origin))
+        return
+      }
+      let label : String? = column.optional("name")
+      names[key] = label.unwrap_or(key)
+    }
+  }
+  let fields = []
+  for cell in row.node.entries("cells") {
+    let col = cell.id("col")
+    if row.cells.get(col) is Some(None) {
+      checks.push(ambiguous_location(origin))
+      return
+    }
+    let text : String? = cell.optional("text")
+    if text is Some(s) && !s.is_empty() {
+      fields.push(names.get_or_default(col, col) + "=" + s)
+    }
+  }
+  compare_text(row.node, Some(fields.join("；")), quote, origin, checks)
 }

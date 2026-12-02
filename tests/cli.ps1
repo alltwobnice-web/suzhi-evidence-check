@@ -205,8 +205,32 @@ try {
     Scenario '缺原文' 3 'REFERENCE_OK,SOURCE_TEXT_MISSING,STATUS_OK' { param($g,$c,$i)
         $i.tables[0].rows[0].cells[0].Remove('text')
     }
-    foreach ($kind in @('vision_node','table_row','hidden_text')) {
+    foreach ($kind in @('vision_node','hidden_text')) {
         Scenario $kind 3 'REFERENCE_OK,UNSUPPORTED_EVIDENCE_KIND,STATUS_OK' { param($g) $g.evidence[0].kind = $kind }
+    }
+    $rowFixture = { param($g,$i)
+        $g.evidence[0].kind='table_row'
+        $g.evidence[0].loc.Remove('col')
+        $i.tables[0].columns=@(@{key='J';name='金额'},@{key='K';name='未填'},@{key='M';name='缺列'})
+        $row=$i.tables[0].rows[0]
+        $row.cite=$g.evidence[0].cite='里程碑!108'
+        $row.cells=@(@{col='L';text='　'},@{col='K';text=''},@{col='J';text='－１２元'})
+        $g.evidence[0].quote='L= ;金额=-12元'
+        $i.tables[0].rows[1].cite='里程碑!109'
+        $i.tables[0].rows[1].cells=@(@{col='L';text=' '},@{col='J';text='－１３元'})
+    }
+    Scenario '稀疏整行与空白' 0 $ok { param($g,$c,$i) & $rowFixture $g $i }
+    Scenario '相似行引错' 1 'REFERENCE_OK,QUOTE_MISMATCH,STATUS_OK' { param($g,$c,$i)
+        & $rowFixture $g $i
+        $g.evidence[0].loc.row=109
+        $g.evidence[0].cite=$i.tables[0].rows[1].cite
+    } { param($r)
+        $diff=$r.steps[0].checks[1]
+        Require ($diff.cite -ceq '里程碑!109' -and $diff.observed -ceq 'L= ；金额=－１３元') '整行原文错误'
+    }
+    Scenario '行不存在' 1 'REFERENCE_OK,LOCATION_NOT_FOUND,STATUS_OK' { param($g,$c,$i)
+        & $rowFixture $g $i
+        $g.evidence[0].loc.row=110
     }
     Scenario '未知状态' 3 'REFERENCE_OK,QUOTE_OK,STATUS_UNDETERMINED' { param($g) $g.events[0].realization='unknown' }
     Scenario '缺状态' 3 'REFERENCE_OK,QUOTE_OK,STATUS_UNDETERMINED' { param($g) $g.events[0].Remove('realization') }
