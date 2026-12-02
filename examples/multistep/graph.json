@@ -1,0 +1,60 @@
+{
+  "schema": "hkg-graph/2.1",
+  "documents": [
+    {
+      "doc": "P01",
+      "file": "试点复盘.docx",
+      "format": "docx",
+      "fact_source": true
+    }
+  ],
+  "events": [
+    {
+      "id": "V1",
+      "title": "开放预约",
+      "evidence": [
+        "P01:b1"
+      ],
+      "realization": "planned"
+    },
+    {
+      "id": "V2",
+      "title": "复核库存",
+      "evidence": [
+        "P01:b2"
+      ],
+      "realization": "actual"
+    }
+  ],
+  "relations": [
+    {
+      "id": "R1",
+      "evidence": [
+        "P01:b3"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "P01:b1",
+      "doc": "P01",
+      "kind": "paragraph",
+      "quote": "试点计划周五开放预约。",
+      "cite": "试点复盘·第1段"
+    },
+    {
+      "id": "P01:b2",
+      "doc": "P01",
+      "kind": "paragraph",
+      "quote": "仓储组已复核库存。",
+      "cite": "试点复盘·第2段"
+    },
+    {
+      "id": "P01:b3",
+      "doc": "P01",
+      "kind": "paragraph",
+      "quote": "复盘记录由支持组归档。",
+      "cite": "试点复盘·第3段"
+    }
+  ]
+}

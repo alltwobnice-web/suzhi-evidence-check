@@ -24,6 +24,16 @@ S1 [fail] 计划在周五开放预约 (event V001)
     实际 "planned"
 ```
 
+## 三步复盘示例
+
+`examples/multistep` 是一份自制的试点复盘。第一步核对预约计划，第二步声称已复核库存但漏填证据，第三步核对归档关系。
+
+```powershell
+moon run --target native cmd/check -- verify --graph examples/multistep/graph.json --ir-dir examples/multistep/ir --chain examples/multistep/chain.json --format json
+```
+
+程序退出 1，三步依次为 `pass / fail / pass`，第二步给出 `NO_EVIDENCE`。完整预期输出在 [示例报告](examples/multistep/expected-report.json)。复制链文件，把第二步的 `evidence_ids` 改为 `["P01:b2"]`，将 `--chain` 指向副本，即可复验三步全部通过。
+
 ## 从源码构建
 
 Windows 上需要 MoonBit 工具链与可用的原生 C 编译环境。首次构建会获取 MoonCakes 依赖。运行 PowerShell 验收脚本需要 PowerShell 7。构建和运行命令见下方。[MoonBit 官方安装说明](https://www.moonbitlang.com/download/) · [命令参考](https://docs.moonbitlang.com/en/latest/toolchain/moon/commands.html)
@@ -108,7 +118,7 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 工具链 | `moon 0.1.20261126 (ccd306a)`，`moonc v1.0.0-rc1+3c0520448`，配套 `moonbitlang/core`。 |
 | 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
 | 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
-| 原生 CLI | 已运行，76/76 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
+| 原生 CLI | 已运行，78/78 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
 | 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。抽取一个 Excel 单元格和一个有句子偏移的段落，两步均为 `pass`。随源码交付的示例均为自制材料。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
 | 其他平台 | Linux、macOS 未运行，本轮验收环境为 Windows。 |

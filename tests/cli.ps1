@@ -101,6 +101,20 @@ try {
         $delta.cite -ceq '里程碑!J109' -and $delta.expected -ceq '计划:周五开放预约' -and
         $delta.observed -ceq '周五复核库存') '公开错行样例未给出精确诊断'
     $total++
+    $multi = Join-Path $root 'examples/multistep'
+    $multiArgs = @('verify','--graph',(Join-Path $multi 'graph.json'),'--ir-dir',(Join-Path $multi 'ir'),'--format','json','--chain')
+    $chainPath = Join-Path $multi 'chain.json'
+    $report = Invoke-Check ($multiArgs + $chainPath) 1 | ConvertFrom-Json -AsHashtable
+    $expected = Read-Data (Join-Path $multi 'expected-report.json')
+    Require (($report | ConvertTo-Json -Depth 32 -Compress) -ceq ($expected | ConvertTo-Json -Depth 32 -Compress)) '三步演示与预期报告不符'
+    $total++
+    $fixed = Read-Data $chainPath
+    $fixed.steps[1].evidence_ids = @('P01:b2')
+    $fixedPath = Join-Path $temp 'fixed.json'
+    Save-Data $fixed $fixedPath
+    $rechecked = Invoke-Check ($multiArgs + $fixedPath) 0 | ConvertFrom-Json -AsHashtable
+    Require ($rechecked.summary.pass -eq 3) '补齐第二步后应全部通过'
+    $total++
     $text = Invoke-Check $badArgs 1
     foreach ($value in @('S1','QUOTE_MISMATCH',$delta.cite,$delta.expected,$delta.observed)) {
         Require ($text.Contains($value)) "默认文本报告缺少 $value"

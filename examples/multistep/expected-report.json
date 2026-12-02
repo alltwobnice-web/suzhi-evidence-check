@@ -1,0 +1,88 @@
+{
+  "schema": "suzhi-check/1",
+  "status": "fail",
+  "summary": {
+    "pass": 2,
+    "fail": 1,
+    "review": 0
+  },
+  "steps": [
+    {
+      "step_id": "S1",
+      "claim": "试点计划周五开放预约",
+      "target": {
+        "kind": "event",
+        "id": "V1"
+      },
+      "status": "pass",
+      "checks": [
+        {
+          "code": "REFERENCE_OK",
+          "status": "pass",
+          "message": "目标直接引用了该事实文档中的证据",
+          "evidence_id": "P01:b1",
+          "doc": "P01",
+          "cite": "试点复盘·第1段"
+        },
+        {
+          "code": "QUOTE_OK",
+          "status": "pass",
+          "message": "指定位置的引文相符",
+          "evidence_id": "P01:b1",
+          "doc": "P01",
+          "cite": "试点复盘·第1段"
+        },
+        {
+          "code": "STATUS_OK",
+          "status": "pass",
+          "message": "事件状态一致",
+          "expected": "planned",
+          "observed": "planned"
+        }
+      ]
+    },
+    {
+      "step_id": "S2",
+      "claim": "仓储组已复核库存",
+      "target": {
+        "kind": "event",
+        "id": "V2"
+      },
+      "status": "fail",
+      "checks": [
+        {
+          "code": "NO_EVIDENCE",
+          "status": "fail",
+          "message": "步骤未指定证据"
+        }
+      ]
+    },
+    {
+      "step_id": "S3",
+      "claim": "支持组归档了复盘记录",
+      "target": {
+        "kind": "relation",
+        "id": "R1"
+      },
+      "status": "pass",
+      "checks": [
+        {
+          "code": "REFERENCE_OK",
+          "status": "pass",
+          "message": "目标直接引用了该事实文档中的证据",
+          "evidence_id": "P01:b3",
+          "doc": "P01",
+          "cite": "试点复盘·第3段"
+        },
+        {
+          "code": "QUOTE_OK",
+          "status": "pass",
+          "message": "指定位置的引文相符",
+          "evidence_id": "P01:b3",
+          "doc": "P01",
+          "cite": "试点复盘·第3段"
+        }
+      ]
+    }
+  ]
+}

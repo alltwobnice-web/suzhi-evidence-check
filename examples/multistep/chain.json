@@ -1,0 +1,37 @@
+{
+  "schema": "suzhi-chain/1",
+  "steps": [
+    {
+      "step_id": "S1",
+      "claim": "试点计划周五开放预约",
+      "target": {
+        "kind": "event",
+        "id": "V1"
+      },
+      "evidence_ids": [
+        "P01:b1"
+      ],
+      "asserted_realization": "planned"
+    },
+    {
+      "step_id": "S2",
+      "claim": "仓储组已复核库存",
+      "target": {
+        "kind": "event",
+        "id": "V2"
+      },
+      "evidence_ids": []
+    },
+    {
+      "step_id": "S3",
+      "claim": "支持组归档了复盘记录",
+      "target": {
+        "kind": "relation",
+        "id": "R1"
+      },
+      "evidence_ids": [
+        "P01:b3"
+      ]
+    }
+  ]
+}
