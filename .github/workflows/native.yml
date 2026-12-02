@@ -31,6 +31,8 @@ jobs:
           & $installer
           Join-Path $env:USERPROFILE '.moon/bin' >> $env:GITHUB_PATH
       - run: moon version --all
+      - name: Initialize the MoonCakes registry on this clean runner
+        run: moon update
       - run: moon check --target native --deny-warn
       - run: moon test --target native
       - name: Build native CLI and run acceptance suite

@@ -36,10 +36,11 @@ moon run --target native cmd/check -- verify --graph examples/multistep/graph.js
 
 ## 从源码构建
 
-Windows 上需要 MoonBit 工具链与可用的原生 C 编译环境。首次构建会获取 MoonCakes 依赖。运行 PowerShell 验收脚本需要 PowerShell 7。构建和运行命令见下方。[MoonBit 官方安装说明](https://www.moonbitlang.com/download/) · [命令参考](https://docs.moonbitlang.com/en/latest/toolchain/moon/commands.html)
+Windows 上需要 MoonBit 工具链与可用的原生 C 编译环境。首次安装后运行 `moon update` 初始化 MoonCakes 索引，构建时会获取依赖。运行 PowerShell 验收脚本需要 PowerShell 7。构建和运行命令见下方。[MoonBit 官方安装说明](https://www.moonbitlang.com/download/) · [命令参考](https://docs.moonbitlang.com/en/latest/toolchain/moon/commands.html)
 
 ```powershell
 moon version
+moon update
 moon check --target native
 moon test --target native
 pwsh -NoProfile -File tests/cli.ps1
