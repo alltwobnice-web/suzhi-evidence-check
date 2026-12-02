@@ -108,4 +108,8 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
 | 其他平台 | Linux、macOS 未运行，本轮验收环境为 Windows。 |
 
-本项目源码的对外发布和许可证由团队确定。Unicode 依赖的接口、版本及上游许可说明见 [规范化包](https://mooncakes.io/docs/moonbit-community/unicode-normalization%400.8.1) 与 [数据包](https://mooncakes.io/docs/moonbit-community/unicode-data%400.8.1)。
+## 许可证
+
+本项目采用 Apache License 2.0。完整条款见 [LICENSE](LICENSE)。
+
+Unicode 依赖的接口、版本及上游许可说明见 [规范化包](https://mooncakes.io/docs/moonbit-community/unicode-normalization%400.8.1) 与 [数据包](https://mooncakes.io/docs/moonbit-community/unicode-data%400.8.1)。
