@@ -4,7 +4,7 @@
 
 ## 两次运行，复现一次错行
 
-在项目根目录打开 PowerShell。本机交付的 Windows x64 程序位于 `bin/suzhi-check.exe`，可直接运行，运行时无需 MoonBit、Python、溯知桌面版、模型或网络服务。
+在项目根目录打开 PowerShell。本机交付的 Windows x64 程序位于 `bin/suzhi-check.exe`；ZIP 用户在解压目录把下列命令中的 `.\bin\` 换为 `.\`。程序可直接运行，运行时无需 MoonBit、Python、溯知桌面版、模型或网络服务。
 
 ```powershell
 .\bin\suzhi-check.exe verify --graph examples/basic/graph.json --ir-dir examples/basic/ir --chain examples/basic/chain.json --format json
@@ -57,6 +57,10 @@ moon build --target native --release
 New-Item -ItemType Directory -Force bin | Out-Null
 Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 ```
+
+## Windows x64 发布包
+
+在含有 MoonBit 和 MSVC 的 x64 PowerShell 7.2+ 中运行 `pwsh -File scripts/package-windows.ps1`，即可在 `_build/dist` 得到版本化 ZIP 和外部 SHA-256 文件。包内含原生程序、自制样例、运行说明、许可证和逐文件校验清单。脚本从提取的文件实际运行 J108 与 J109，并验证退出码和错行诊断后才交付 ZIP。同一工具链下采用确定性链接、固定 ZIP 顺序和时间戳，可通过两次独立构建比对散列。
 
 ## 接入自己的材料
 
@@ -122,9 +126,9 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
 | 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
 | 原生 CLI | 已运行，78/78 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
-| 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。抽取一个 Excel 单元格和一个有句子偏移的段落，两步均为 `pass`。随源码交付的示例均为自制材料。 |
+| 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。初版的 Excel 单元格和段落抽查通过。扩展定位器逐条比对 1,201 个 PDF/Word/PPT 单元格、397 个整行和 137 个 PPT 形状文本。1,735 项均通过，其中 298 项沿用原有事件或关系，1,437 项使用仅供定位器验证的临时关系。随源码交付的示例均为自制材料。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
-| 跨平台 CI | 每次推送在 Windows Server 2022 和 Ubuntu 24.04 构建，并运行核心、CLI 验收与库外调用方测试。各次执行结果见 [Native verification](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/workflows/native.yml)。macOS 尚未验证。 |
+| 跨平台 CI | [Windows 与 Linux 双端通过记录](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/runs/46900142779)。每次推送在 Windows Server 2022 和 Ubuntu 24.04 构建，并运行核心、CLI 验收与库外调用方测试。各次执行结果见 [Native verification](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/workflows/native.yml)。macOS 尚未验证。 |
 
 ## 许可证
 

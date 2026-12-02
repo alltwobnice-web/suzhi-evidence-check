@@ -38,5 +38,9 @@ jobs:
       - name: Build native CLI and run acceptance suite
         shell: pwsh
         run: ./tests/cli.ps1
+      - name: Build ZIP and test the extracted Windows binary
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-windows.ps1
       - name: Test external library consumer
         run: moon -C examples/library-client test --target native -p example/audit-client
