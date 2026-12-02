@@ -88,3 +88,7 @@ try {
         Remove-Item -LiteralPath $scratch -Recurse -Force
     }
 }
+
+# The J109 child deliberately returns 1. Publish the packager's own success
+# after extraction, checksum verification and both expected child exits.
+exit 0

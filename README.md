@@ -60,7 +60,7 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 
 ## Windows x64 发布包
 
-在含有 MoonBit 和 MSVC 的 x64 PowerShell 7.2+ 中运行 `pwsh -File scripts/package-windows.ps1`，即可在 `_build/dist` 得到版本化 ZIP 和外部 SHA-256 文件。包内含原生程序、自制样例、运行说明、许可证和逐文件校验清单。脚本从提取的文件实际运行 J108 与 J109，并验证退出码和错行诊断后才交付 ZIP。同一工具链下采用确定性链接、固定 ZIP 顺序和时间戳，可通过两次独立构建比对散列。
+在含有 MoonBit 和 MSVC 的 x64 PowerShell 7.2+ 中运行 `pwsh -File scripts/package-windows.ps1`，即可在 `_build/dist` 得到版本化 ZIP 和外部 SHA-256 文件。包内含原生程序、自制样例、运行说明、许可证和逐文件校验清单。脚本从提取的文件实际运行 J108 与 J109，并验证退出码和错行诊断后才交付 ZIP。打包命令本身成功时退出 0，可用于发行流水线。同一工具链下采用确定性链接、固定 ZIP 顺序和时间戳，可通过两次独立构建比对散列。
 
 ## 接入自己的材料
 
