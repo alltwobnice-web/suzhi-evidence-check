@@ -1,0 +1,9 @@
+name = "suzhi/evidence-check"
+
+version = "0.1.0"
+
+preferred_target = "native"
+
+import {
+  "moonbit-community/unicode-normalization@0.8.1",
+}

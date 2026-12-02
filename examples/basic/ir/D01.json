@@ -1,0 +1,12 @@
+{
+  "ir_version": "0.3",
+  "doc": {"doc_id": "D01", "file": "上线记录.xlsx", "format": "xlsx"},
+  "blocks": [],
+  "tables": [{
+    "id": "D01:t1", "loc": {"sheet": "里程碑"},
+    "rows": [
+      {"row": 108, "cells": [{"col": "J", "text": "计划：周五开放预约", "cite": "里程碑!J108"}]},
+      {"row": 109, "cells": [{"col": "J", "text": "周五复核库存", "cite": "里程碑!J109"}]}
+    ]
+  }]
+}

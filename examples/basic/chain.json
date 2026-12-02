@@ -1,0 +1,8 @@
+{
+  "schema": "suzhi-chain/1",
+  "steps": [{
+    "step_id": "S1", "claim": "计划在周五开放预约",
+    "target": {"kind": "event", "id": "V001"},
+    "evidence_ids": ["D01:t1:r108:J"], "asserted_realization": "planned"
+  }]
+}

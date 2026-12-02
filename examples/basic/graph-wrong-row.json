@@ -1,0 +1,11 @@
+{
+  "schema": "hkg-graph/2.1",
+  "documents": [{"doc": "D01", "file": "上线记录.xlsx", "format": "xlsx", "fact_source": true}],
+  "events": [{"id": "V001", "title": "开放预约", "realization": "planned", "evidence": ["D01:t1:r109:J"]}],
+  "relations": [],
+  "evidence": [{
+    "id": "D01:t1:r109:J", "doc": "D01", "kind": "table_cell",
+    "cite": "里程碑!J109", "quote": "计划:周五开放预约",
+    "loc": {"table": "D01:t1", "sheet": "里程碑", "row": 109, "col": "J"}
+  }]
+}

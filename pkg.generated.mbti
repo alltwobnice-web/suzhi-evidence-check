@@ -1,0 +1,75 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "suzhi/evidence-check"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn verify(Source, Array[Source], Source) -> Report raise InputError
+
+// Errors
+pub(all) suberror InputError {
+  InputError(String)
+}
+
+// Types and methods
+pub struct Check {
+  code : String
+  status : Status
+  message : String
+  evidence_id : String?
+  doc : String?
+  cite : String?
+  expected : String?
+  observed : String?
+}
+pub impl @json.ToJson for Check
+
+#derive(@json.ToJson)
+pub struct Report {
+  schema : String
+  status : Status
+  summary : Summary
+  steps : Array[StepResult]
+}
+pub fn Report::text(Self) -> String
+
+pub(all) struct Source {
+  name : String
+  value : @json.Json
+}
+
+pub(all) enum Status {
+  Pass
+  Review
+  Fail
+}
+pub fn Status::exit_code(Self) -> Int32
+pub impl @json.ToJson for Status
+
+#derive(@json.ToJson)
+pub struct StepResult {
+  step_id : String
+  claim : String
+  target : Target
+  status : Status
+  checks : Array[Check]
+}
+
+#derive(@json.ToJson)
+pub struct Summary {
+  pass : Int32
+  fail : Int32
+  review : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Target {
+  kind : String
+  id : String
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,111 @@
+# 溯知证据链校验器
+
+给一份已经拆成步骤的回答，逐步核对它引用的图谱对象、解析材料中的原文以及显式声明的事件状态。溯知提供既有图谱和 IR 格式。本项目用 MoonBit 实现输入适配、位置索引、引文比对、结构化报告和原生命令行，样例使用自制数据。
+
+## 两次运行，复现一次错行
+
+在项目根目录打开 PowerShell。本机交付的 Windows x64 程序位于 `bin/suzhi-check.exe`，可直接运行，运行时无需 MoonBit、Python、溯知桌面版、模型或网络服务。
+
+```powershell
+.\bin\suzhi-check.exe verify --graph examples/basic/graph.json --ir-dir examples/basic/ir --chain examples/basic/chain.json --format json
+.\bin\suzhi-check.exe verify --graph examples/basic/graph-wrong-row.json --ir-dir examples/basic/ir --chain examples/basic/chain-wrong-row.json
+```
+
+第一条返回 `pass`，退出 0。第二条中，调用链、事件和证据表的 ID 都指向 J109，图谱却保留了 J108 的引文。出处和两段文字见文本报告，退出 1。
+
+```text
+S1 [fail] 计划在周五开放预约 (event V001)
+  REFERENCE_OK [pass] 目标直接引用了该事实文档中的证据  证据 D01:t1:r109:J  文档 D01  出处 里程碑!J109
+  QUOTE_MISMATCH [fail] 指定位置的原文与图谱引文不同  证据 D01:t1:r109:J  文档 D01  出处 里程碑!J109
+    期望 "计划:周五开放预约"
+    实际 "周五复核库存"
+  STATUS_OK [pass] 事件状态一致
+    期望 "planned"
+    实际 "planned"
+```
+
+## 从源码构建
+
+Windows 上需要 MoonBit 工具链与可用的原生 C 编译环境。首次构建会获取 MoonCakes 依赖。运行 PowerShell 验收脚本需要 PowerShell 7。构建和运行命令见下方。[MoonBit 官方安装说明](https://www.moonbitlang.com/download/) · [命令参考](https://docs.moonbitlang.com/en/latest/toolchain/moon/commands.html)
+
+```powershell
+moon version
+moon check --target native
+moon test --target native
+moon build --target native
+pwsh -NoProfile -File tests/cli.ps1
+moon run --target native cmd/check -- verify --graph examples/basic/graph.json --ir-dir examples/basic/ir --chain examples/basic/chain.json --format json
+moon run --target native cmd/check -- verify --graph examples/basic/graph-wrong-row.json --ir-dir examples/basic/ir --chain examples/basic/chain-wrong-row.json --format text
+```
+
+从源码检出后，可以用以下命令生成同名独立程序。这里创建的 `bin` 目录只存放本机构建产物。
+
+```powershell
+moon build --target native --release
+New-Item -ItemType Directory -Force bin | Out-Null
+Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
+```
+
+## 接入自己的材料
+
+| 输入 | 如何填写 |
+| --- | --- |
+| `--graph` | UTF-8 JSON，版本为 `hkg-graph/2.1`。按 ID 读取 `documents`、`events`、`relations`、`evidence`，允许额外集合和字段。 |
+| `--ir-dir` | 指定 IR 目录。只读取顶层 JSON 文件，以 `doc.doc_id` 识别文档，版本为 `ir_version: "0.3"`。文件名可以与 ID 不同。 |
+| `--chain` | 版本为 `suzhi-chain/1`。按 `steps` 顺序填写唯一的 `step_id`、原句 `claim`、`target` 和本步实际使用的 `evidence_ids`。目标支持 `event` 或 `relation`。事件可选填 `asserted_realization`。 |
+| `--format` | 默认 `text`，传 `json` 返回机器可读报告。 |
+
+图谱索引使用文档 ID、证据 ID 和分类型的目标 ID。每步独立检查；同一证据可被多步引用。一份图谱中适用的证据，仍须属于该步目标的直接引用并来自 `fact_source: true` 的文档。只核查步骤声明的证据。调用者负责拆分结论和指定状态。
+
+| 核查对象 | 规则 |
+| --- | --- |
+| Excel 单元格 | 在同一文档按表 ID、工作表、实际行号和列键取 `cell.text`。支持稀疏行列；双方都有 `cite` 时核对出处。 |
+| 普通段落 | 用 `block` 定位 IR 块。整段证据缺省 `block` 时，证据 ID 即块 ID。整段和单元格均完整比对规范化后的前 240 个 Unicode 码点。 |
+| 段中句子 | 用 `block` 与 `sentence_offset` 定位。在同一偏移分别尝试原文与规范化段落，核对非空引文前缀；成功消息注明使用的坐标。 |
+| 事件状态 | `actual / planned / forecast / requested / proposed / negated / hypothetical / question / unknown`。明确冲突为 `fail`，任一方未知或图谱缺状态为 `review`。省略声明则省略此项。 |
+| 其他证据 | 图片视觉节点、表格整行、隐藏文字及其他未支持的类型返回 `UNSUPPORTED_EVIDENCE_KIND / review`。位置存在但缺少来源文字返回 `SOURCE_TEXT_MISSING / review`。 |
+
+引文规则按顺序执行 NFKC、统一横线、合并空白、去首尾空白与码点截断。保留数字、负号、单位和否定词。比对对象是图谱引文和 IR 中指定位置的文字；原始 Office 文件的解析质量、自然语言结论的语义和步骤间的因果关系仍需人工判断。
+
+## 报告与退出码
+
+`suzhi-check/1` JSON 报告包含 `status`、按步骤计数的 `summary` 和有序的 `steps`。每步保留原句、目标及各项 `checks`。适用时提供 `evidence_id`、`doc`、`cite`、`expected` 和 `observed`。缺失的诊断值省略，已有空串保留。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | `pass`。所有已请求的检查均通过。 |
+| 1 | `fail`。有具体错误，如缺证、引错位置、非事实来源、引文或状态冲突。 |
+| 2 | `INPUT_ERROR`。路径、编码、JSON、版本、索引键或输入字段出错。诊断写入 stderr，stdout 为空。 |
+| 3 | `review`。存在需要人工判断的检查项，如缺 IR、类型未支持、缺来源文本或状态未知。 |
+
+遇到能独立判断的问题会保留各项结果，按 `fail > review > pass` 汇总。因此缺一份 IR 可以与同一步的明确状态矛盾一同出现在报告中。
+
+## 作为 MoonBit 库使用
+
+在调用包的 `moon.pkg` 中导入 `"suzhi/evidence-check" @checker` 和 `"moonbitlang/core/json"`。核心接受已解析 JSON，`Source.name` 用于错误定位。文件读取和进程退出均在 `cmd/check` 中处理。
+
+```moonbit
+fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @checker.InputError {
+  let materials : Array[@checker.Source] = ir.mapi((i, value) => {
+    name: "ir[\{i}]", value,
+  })
+  let report = @checker.verify(
+    { name: "graph", value: graph }, materials, { name: "chain", value: chain },
+  )
+  @json.to_json(report)
+}
+```
+
+## 验收记录
+
+| 项目 | Windows x64 本机结果 |
+| --- | --- |
+| 工具链 | `moon 0.1.20261126 (ccd306a)`，`moonc v1.0.0-rc1+3c0520448`，配套 `moonbitlang/core`。 |
+| 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
+| 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
+| 原生 CLI | 已运行，58/58 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
+| 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。抽取一个 Excel 单元格和一个有句子偏移的段落，两步均为 `pass`。随源码交付的示例均为自制材料。 |
+| 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
+| 其他平台 | Linux、macOS 未运行，本轮验收环境为 Windows。 |
+
+本项目源码的对外发布和许可证由团队确定。Unicode 依赖的接口、版本及上游许可说明见 [规范化包](https://mooncakes.io/docs/moonbit-community/unicode-normalization%400.8.1) 与 [数据包](https://mooncakes.io/docs/moonbit-community/unicode-data%400.8.1)。
