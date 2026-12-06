@@ -1,0 +1,7 @@
+/_build/
+/.mooncakes/
+/.verify/
+/bin/
+/examples/library-client/_build/
+/examples/library-client/.mooncakes/
+项目申报书.md

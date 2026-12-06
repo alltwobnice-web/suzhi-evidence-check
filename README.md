@@ -102,7 +102,7 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 
 ## 作为 MoonBit 库使用
 
-在调用包的 `moon.pkg` 中导入 `"suzhi/evidence-check" @checker` 和 `"moonbitlang/core/json"`。核心接受已解析 JSON，`Source.name` 用于错误定位。文件读取和进程退出均在 `cmd/check` 中处理。
+在调用包的 `moon.pkg` 中导入 `"alltwobnice-web/evidence-check" @checker` 和 `"moonbitlang/core/json"`。核心接受已解析 JSON，`Source.name` 用于错误定位。文件读取和进程退出均在 `cmd/check` 中处理。
 
 ```moonbit
 fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @checker.InputError {

@@ -1,8 +1,10 @@
-name = "suzhi/evidence-check"
+name = "alltwobnice-web/evidence-check"
 
 version = "0.2.0"
 
 license = "Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/alltwobnice-web/suzhi-evidence-check"
 
 preferred_target = "native"
 
