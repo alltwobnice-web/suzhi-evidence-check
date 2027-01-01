@@ -1,4 +1,20 @@
 ///|
+fn Node::has_hidden_text(self : Node) -> Bool raise InputError {
+  let flags : Array[String]? = self.optional("flags")
+  flags is Some(items) &&
+  items.any(f => f.has_prefix("hidden:") || f is ("partly_hidden" | "deleted"))
+}
+
+///|
+fn hidden_block(origin : Origin) -> Check {
+  origin.check(
+    "HIDDEN_SOURCE",
+    Review,
+    "文本被标记为隐藏、部分隐藏或已删除，需核对可见原件",
+  )
+}
+
+///|
 fn verify_block(
   ev : Node,
   quote : String?,
@@ -38,10 +54,18 @@ fn verify_block(
     )
     return
   }
-  if evidence_kind == "shape_text" {
-    guard kind == Some("shape_text") &&
-      ev.nested_location() is Some(want) &&
-      block.nested_location() is Some(got) else {
+  if ev.has_hidden_text() || block.has_hidden_text() {
+    checks.push(hidden_block(origin))
+    return
+  }
+  if kind is None && evidence_kind != "paragraph" {
+    checks.push(ambiguous_location(origin))
+    return
+  }
+  let loc = ev.nested_location()
+  let shape = evidence_kind == "shape_text"
+  if shape {
+    guard loc is Some(want) else {
       checks.push(ambiguous_location(origin))
       return
     }
@@ -54,28 +78,65 @@ fn verify_block(
       checks.push(ambiguous_location(origin))
       return
     }
-    for field in ["slide", "shape", "shape_id"] {
-      if want.coordinate(field) is Some(expected) {
-        guard got.coordinate(field) is Some(observed) else {
-          checks.push(ambiguous_location(origin))
-          return
-        }
-        if expected != observed {
-          checks.push(
-            origin.check(
-              "LOCATION_MISMATCH",
-              Fail,
-              "幻灯片文本框坐标 " + field + " 不符",
-              expected=location_label(expected),
-              observed=location_label(observed),
-            ),
-          )
-          return
-        }
-      }
+  }
+  if loc is Some(want) {
+    let issues = block_location_issues(want, block, origin, shape~)
+    checks.append(issues)
+    if shape && !issues.is_empty() {
+      return
     }
   }
   compare_text(block, block.optional("text"), quote, origin, checks, offset?)
+}
+
+///|
+/// A block ID identifies text, but cannot prove a separately declared page or section.
+fn block_location_issues(
+  want : Node,
+  block : Node,
+  origin : Origin,
+  shape~ : Bool,
+) -> Array[Check] raise InputError {
+  let checks = []
+  let loc = block.nested_location()
+  let fields = if shape {
+    ["page", "slide", "section", "shape", "shape_id"]
+  } else {
+    ["page", "slide", "section"]
+  }
+  for field in fields {
+    guard want.coordinate(field) is Some(expected) else { continue }
+    let observed = match loc {
+      None => None
+      Some(got) => got.coordinate(field)
+    }
+    guard observed is Some(actual) &&
+      !(expected is (String("") | Array([]))) &&
+      !(expected is Number(n, ..) && n <= 0 && field != "shape_id") else {
+      checks.push(
+        origin.check(
+          "LOCATION_AMBIGUOUS",
+          Review,
+          "无法核对文本块坐标 " + field,
+          expected=location_label(expected),
+          observed?=observed.map(location_label),
+        ),
+      )
+      continue
+    }
+    if expected != actual {
+      checks.push(
+        origin.check(
+          "LOCATION_MISMATCH",
+          Fail,
+          "文本块坐标 " + field + " 不符",
+          expected=location_label(expected),
+          observed=location_label(actual),
+        ),
+      )
+    }
+  }
+  checks
 }
 
 // Upstream first searches the raw block, then its normalized form. Only the

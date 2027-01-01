@@ -77,13 +77,15 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 | --- | --- |
 | Excel、PDF、Word、PPT 单元格 | 在同一文档按表 ID、实际行号和列键定位。Excel 校验工作表；文档表格还会核对证据给出的页码、幻灯片或章节。PDF、Word、PPT 的地址缺项或重复时报告待复核。取 `cell.text`。支持稀疏行列；双方都有 `cite` 时核对出处。 |
 | 表格整行 | 在同一表中找到实际行号，按 IR 单元格次序拼接“列名=原文”。跳过缺列和空字符串，保留有空白的值，缺列名时采用列键。核对行出处和规范化后的前 240 码点。 |
-| 普通段落 | 用 `block` 定位 IR 块。整段证据缺省 `block` 时，证据 ID 即块 ID。整段和单元格均完整比对规范化后的前 240 个 Unicode 码点。 |
+| 段落、列表项、图注和标题 | `paragraph`、`list_item`、`caption`、`heading` 用 `block` 在同一文档定位。整块证据缺省 `block` 时以证据 ID 查找。整块和单元格均比对规范化后的前 240 个 Unicode 码点。仅普通段落允许 IR 块省略 `type`。 |
 | PPT 形状文本 | 按文本块 ID 回查指定幻灯片和文本框名称或形状 ID。完整文本框和其中的句子均可比对；缺少必要坐标时交给人工复核。 |
 | 段中句子 | 用 `block` 与 `sentence_offset` 定位。在同一偏移分别尝试原文与规范化段落，核对非空引文前缀；成功消息注明使用的坐标。 |
 | 事件状态 | `actual / planned / forecast / requested / proposed / negated / hypothetical / question / unknown`。明确冲突为 `fail`，任一方未知或图谱缺状态为 `review`。省略声明则省略此项。 |
 | 其他证据 | 图片视觉节点、隐藏文字及其他未支持的类型返回 `UNSUPPORTED_EVIDENCE_KIND / review`。位置存在但缺少来源文字返回 `SOURCE_TEXT_MISSING / review`。 |
 
-图谱声明了显示出处时，优先对照 IR 的 `cite`。Excel 单元格缺少 `cite` 时可由工作表、列键、行号重建地址；其他来源缺少独立出处时报告 `CITE_UNVERIFIABLE / review`，同时保留引文比对结果。
+即使两页文字相同，文本块仍会逐项核对图谱声明的 `loc.page`、`loc.slide` 和 `loc.section`。章节路径按完整顺序比较。坐标冲突为 `LOCATION_MISMATCH`，IR 缺少相应坐标为 `LOCATION_AMBIGUOUS`。文档格式声明冲突也会失败。证据或文本块的 `flags` 含 `hidden:` 前缀、`partly_hidden` 或 `deleted` 时返回 `HIDDEN_SOURCE / review`，不把隐藏文字当作可见原文。
+
+图谱声明了显示出处时，优先对照 IR 的 `cite`。Excel 单元格缺少 `cite` 时可由工作表、列键、行号重建地址。其他来源缺少独立出处时报告 `CITE_UNVERIFIABLE / review`，同时保留引文比对结果。
 
 引文规则按顺序执行 NFKC、统一横线、合并空白、去首尾空白与码点截断。保留数字、负号、单位和否定词。比对对象是图谱引文和 IR 中指定位置的文字；原始 Office 文件的解析质量、自然语言结论的语义和步骤间的因果关系仍需人工判断。
 
@@ -125,8 +127,8 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | 工具链 | `moon 0.1.20261126 (ccd306a)`，`moonc v1.0.0-rc1+3c0520448`，配套 `moonbitlang/core`。 |
 | 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
 | 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
-| 原生 CLI | 已运行，80/80 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
-| 生产格式抽查 | 已读取一份完整图谱和六份原始 IR。初版的 Excel 单元格和段落抽查通过。扩展定位器逐条比对 1,201 个 PDF/Word/PPT 单元格、397 个整行和 137 个 PPT 形状文本。1,735 项均通过，其中 298 项沿用原有事件或关系，1,437 项使用仅供定位器验证的临时关系。随源码交付的示例均为自制材料。 |
+| 原生 CLI | 已运行，99/99 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
+| 本地演示图谱 | 用一份图谱和六份 IR 核对 363 条有直接事件或关系引用的证据，全部通过。仅把其中 13 条 PDF 段落的页码加一，13 条均报错页。另用临时关系单测 3,309 条没有直接引用的证据，均通过定位和引文检查。37 条列表项中 7 条有直接引用，9 条图注均只测了定位和引文。仓库仅包含自制样例。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
 | 跨平台 CI | [Windows 与 Linux 双端通过记录](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/runs/46900142779)。每次推送在 Windows Server 2022 和 Ubuntu 24.04 构建，并运行核心、CLI 验收与库外调用方测试。各次执行结果见 [Native verification](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/workflows/native.yml)。macOS 尚未验证。 |
 

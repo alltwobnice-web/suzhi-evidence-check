@@ -252,6 +252,80 @@ try {
         $c.steps[0].evidence_ids = @('P~6')
         $c.steps[0].Remove('asserted_realization')
     }
+    $blockFixture = { param($g,$c,$i,$kind)
+        & $paragraph $g $c $i
+        $ev=$g.evidence[0]
+        $ev.kind=$i.blocks[0].type=$kind
+        $g.documents[0].format=$i.doc.format='pdf'
+        $ev.loc=@{page=4;section=@('试点','复核')}
+        $i.blocks[0].loc=$ev.loc.Clone()
+    }
+    foreach ($kind in @('paragraph','heading','list_item','caption')) {
+        Scenario "$kind 整块" 0 'REFERENCE_OK,QUOTE_OK' { param($g,$c,$i)
+            & $blockFixture $g $c $i $kind
+            $ev=$g.evidence[0]
+            $ev.Remove('block')
+            $ev.Remove('sentence_offset')
+            $i.blocks[0].id=$ev.id
+            $ev.quote=$i.blocks[0].text
+        }
+        Scenario "$kind 同句错页" 1 'REFERENCE_OK,LOCATION_MISMATCH,QUOTE_OK' { param($g,$c,$i)
+            & $blockFixture $g $c $i $kind
+            $i.blocks[0].loc.page=5
+        } { param($r)
+            $d=$r.steps[0].checks[1]
+            Require ($d.expected -ceq '4' -and $d.observed -ceq '5' -and $d.message.Contains('page')) '必须指出错页和两个页码'
+        }
+    }
+    Scenario 'Word列表章节错且引文错' 1 'REFERENCE_OK,LOCATION_MISMATCH,QUOTE_MISMATCH' { param($g,$c,$i)
+        & $blockFixture $g $c $i list_item
+        $g.documents[0].format=$i.doc.format='docx'
+        $g.evidence[0].loc=@{section=@('归档','复核')}
+        $g.evidence[0].quote='异句。'
+    } { param($r)
+        $d=$r.steps[0].checks[1]
+        Require ($d.expected -ceq '["归档","复核"]' -and $d.observed -ceq '["试点","复核"]') '章节须核对完整路径'
+    }
+    Scenario '图注缺独立坐标' 3 'REFERENCE_OK,LOCATION_AMBIGUOUS,QUOTE_OK' { param($g,$c,$i)
+        & $blockFixture $g $c $i caption
+        $i.blocks[0].loc.Remove('page')
+    }
+    Scenario '缺页码仍报告章节冲突' 1 'REFERENCE_OK,LOCATION_AMBIGUOUS,LOCATION_MISMATCH,QUOTE_OK' { param($g,$c,$i)
+        & $blockFixture $g $c $i paragraph
+        $i.blocks[0].loc=@{section='其他'}
+    }
+    Scenario '不能把标题当图注' 1 'REFERENCE_OK,LOCATION_MISMATCH' { param($g,$c,$i)
+        & $blockFixture $g $c $i caption
+        $i.blocks[0].type='heading'
+    }
+    Scenario '列表缺类型' 3 'REFERENCE_OK,LOCATION_AMBIGUOUS' { param($g,$c,$i)
+        & $blockFixture $g $c $i list_item
+        $i.blocks[0].Remove('type')
+    }
+    Scenario '段落文档格式不符' 1 'REFERENCE_OK,LOCATION_MISMATCH' { param($g,$c,$i)
+        & $blockFixture $g $c $i paragraph
+        $i.doc.format='docx'
+    }
+    Scenario '段落坐标类型错' 2 '.loc.page' { param($g,$c,$i)
+        & $blockFixture $g $c $i paragraph
+        $g.evidence[0].loc.page='4'
+    }
+    Scenario '标题章节类型错' 2 '.loc.section' { param($g,$c,$i)
+        & $blockFixture $g $c $i heading
+        $i.blocks[0].loc.section=@('试点',2)
+    }
+    Scenario '图注文字隐藏' 3 'REFERENCE_OK,HIDDEN_SOURCE' { param($g,$c,$i)
+        & $blockFixture $g $c $i caption
+        $i.blocks[0].flags=@('hidden:white_text')
+    }
+    Scenario '图谱列表项标为删除' 3 'REFERENCE_OK,HIDDEN_SOURCE' { param($g,$c,$i)
+        & $blockFixture $g $c $i list_item
+        $g.evidence[0].flags=@('deleted')
+    }
+    Scenario '普通标记仍核对' 0 'REFERENCE_OK,QUOTE_OK' { param($g,$c,$i)
+        & $blockFixture $g $c $i paragraph
+        $i.blocks[0].flags=@('ocr')
+    }
     $shapeFixture = { param($g,$c,$i)
         & $paragraph $g $c $i
         $g.documents[0].format=$i.doc.format='pptx'
