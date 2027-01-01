@@ -424,6 +424,51 @@ try {
     $again = Invoke-Check ($badArgs + @('--format','json')) 1
     Require ($first -ceq $again) '相同输入产生了不同输出'
     $total++
+    $refsDir = Join-Path $root 'examples/refs'
+    $refsArgs = @('verify-refs','--ir-dir',(Join-Path $refsDir 'ir'),'--refs')
+    $asJson = @('--format','json')
+    $refFile = Join-Path $refsDir 'refs.json'
+    $issueFile = Join-Path $refsDir 'issues.json'
+    $pass = Invoke-Check ($refsArgs + $refFile + $asJson) 0 | ConvertFrom-Json -AsHashtable
+    $span = $pass.refs[0].span
+    Require ($pass.schema -ceq 'suzhi-refs-check/1' -and $pass.summary.pass -eq 2 -and
+        $span.start_utf16 -eq 3 -and $span.end_utf16 -eq 14 -and $span.raw_quote -ceq "集合点`n设在 2 号门") '短引文应返回原文和 UTF-16 范围'
+    $total++
+    $issues = Invoke-Check ($refsArgs + $issueFile + $asJson) 1 | ConvertFrom-Json -AsHashtable
+    Require (($issues.refs.status -join ',') -ceq 'pass,review,fail,fail' -and
+        $issues.refs[1].checks[0].code -ceq 'QUOTE_AMBIGUOUS' -and !$issues.refs[1].Contains('span') -and
+        $issues.refs[2].checks[0].code -ceq 'QUOTE_MISMATCH' -and !$issues.refs[2].Contains('span') -and
+        ($issues.refs[3].checks.code -join ',') -ceq 'LOCATION_MISMATCH,QUOTE_OK' -and
+        $issues.refs[3].checks[0].observed -ceq '5') '重复、错块与错页必须分别诊断'
+    $total++
+    $text = Invoke-Check ($refsArgs + $issueFile) 1
+    foreach ($value in @('refs[0] [pass]', 'UTF-16 [3, 14)', '集合点\n设在 2 号门', 'refs[1] [review]', 'QUOTE_AMBIGUOUS', 'H:times')) {
+        Require ($text.Contains($value)) "引文文本报告缺少 $value"
+    }
+    $total++
+    $inputPath = Join-Path $temp '短引文.json'
+    foreach ($case in @(
+        @{data=@{doc_id='H';block='H:times';quote='试运行'}; exitCode=3; expected='QUOTE_AMBIGUOUS'}
+        @{data=@{doc_id='H';block='H:times';quote=' 　'}; exitCode=1; expected='EMPTY_QUOTE'}
+        @{data=@{doc_id='H';block='missing';quote='试运行'}; exitCode=1; expected='LOCATION_NOT_FOUND'}
+        @{data=@{doc_id='H';block='H:times';quote='周六试运行';cite='第六页'}; exitCode=1; expected='LOCATION_MISMATCH'}
+        @{data=@{doc_id='H';block='H:times';quote='周六试运行';loc=@{page='5'}}; exitCode=2; expected='[0].loc.page'}
+        @{data=@{doc_id='H';block='H:times';quote=42}; exitCode=2; expected='[0].quote'}
+        @{data=@{doc_id='H';quote='试运行'}; exitCode=2; expected='[0].block'}
+        @{data=@{block='H:times';quote='试运行'}; exitCode=2; expected='[0].doc_id'}
+    )) {
+        Save-Data @($case.data) $inputPath
+        $output = Invoke-Check ($refsArgs + $inputPath + $asJson) $case.exitCode
+        Require ($output.Contains($case.expected)) "引文核对缺少 $($case.expected) / $output"
+        $total++
+    }
+    Save-Data @() $inputPath
+    $empty = Invoke-Check ($refsArgs + $inputPath) 2
+    Require ($empty.Contains('非空引文数组')) '不能接受空引文清单'
+    $total++
+    $mixed = Invoke-Check ($refsArgs + $refFile + @('--graph','unused')) 2
+    Require ($mixed.Contains('--graph')) '单独校对引文时不能默默忽略图谱'
+    $total++
     Write-Output "通过 $total 个原生 CLI 场景"
 } finally {
     $resolved = [IO.Path]::GetFullPath($temp)

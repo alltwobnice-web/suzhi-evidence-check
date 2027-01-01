@@ -80,7 +80,7 @@ fn verify_block(
     }
   }
   if loc is Some(want) {
-    let issues = block_location_issues(want, block, origin, shape~)
+    let issues = block_location_issues(want, block, origin)
     checks.append(issues)
     if shape && !issues.is_empty() {
       return
@@ -95,16 +95,10 @@ fn block_location_issues(
   want : Node,
   block : Node,
   origin : Origin,
-  shape~ : Bool,
 ) -> Array[Check] raise InputError {
   let checks = []
   let loc = block.nested_location()
-  let fields = if shape {
-    ["page", "slide", "section", "shape", "shape_id"]
-  } else {
-    ["page", "slide", "section"]
-  }
-  for field in fields {
+  for field in ["page", "slide", "section", "shape", "shape_id"] {
     guard want.coordinate(field) is Some(expected) else { continue }
     let observed = match loc {
       None => None

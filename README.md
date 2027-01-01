@@ -1,6 +1,31 @@
 # 溯知证据链校验器
 
-给一份已经拆成步骤的回答，逐步核对它引用的图谱对象、解析材料中的原文以及显式声明的事件状态。溯知提供既有图谱和 IR 格式。本项目用 MoonBit 实现输入适配、位置索引、引文比对、结构化报告和原生命令行，样例使用自制数据。
+`verify` 逐步核对回答引用的图谱对象、解析材料中的原文和事件状态。`verify-refs` 可直接在材料里定位摘录，返回原文和高亮范围。两种方式都支持 MoonBit 库调用与本地命令行。溯知提供既有图谱和 IR 格式，仓库样例均为自制数据。
+
+## 没有图谱时，直接核对引文
+
+`verify-refs` 适合讲义、笔记和检索问答中的原文回查。这个命令从 0.3.0 源码开始提供。使用旧版可执行文件的用户请先从当前源码构建。
+
+```powershell
+moon run --target native cmd/check -- verify-refs --refs examples/refs/refs.json --ir-dir examples/refs/ir --format json
+moon run --target native cmd/check -- verify-refs --refs examples/refs/issues.json --ir-dir examples/refs/ir
+```
+
+第一条核对[参观手册](examples/refs/ir/handbook.json)两页上的引文，退出 0。第二条依次演示唯一命中、同段重复、引用了另一块的文字、文字正确但页码写错，退出 1。把第二条样例中重复的“试运行”补成“周五试运行”，即可消除该条歧义。
+
+`--refs` 接受一个非空的 JSON 数组。可直接取笔记的 `refs` 数组。每条必填 `doc_id`、`block` 和 `quote`，可附 `cite` 及 `loc` 核对显示出处、页码、章节或幻灯片等坐标。`--ir-dir` 使用下文相同的 IR 0.3 目录。
+
+```json
+[
+  {"doc_id":"H","block":"H:notice","quote":"集合点设在2号门","loc":{"page":4}}
+]
+```
+
+匹配范围限于该文档的指定文本块，要求 `type` 为 `paragraph`、`list_item`、`heading`、`caption` 或 `shape_text`。搜索整个块，只忽略 JavaScript 的空白字符，保留全半角、标点、正负号和单位差异。空白引文或找不到原文为 `fail`，同块多处匹配（包括重叠）为 `QUOTE_AMBIGUOUS / review`。一条引文不能跨块拼接，跨页引用按块分条填写。
+
+`suzhi-refs-check/1` 报告按输入顺序列出 `refs` 并按条汇总。唯一命中时，`span.raw_quote` 保留原文内部的换行和空格。示例返回 `[3, 14)`，前面的 📌 占两个 UTF-16 代码单元。前端可用 `block.text.slice(span.start_utf16, span.end_utf16)` 取回原文。出处错误时仍可查看匹配范围，是否通过请读取该条的 `status`。
+
+这一模式只核对文字和已声明的出处。它不判断摘录是否保留了完整语义，也不检查图谱归属、事实来源或事件状态。需要这些图谱检查时使用下方 `verify`。
 
 ## 两次运行，复现一次错行
 
@@ -60,7 +85,7 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 
 ## Windows x64 发布包
 
-在含有 MoonBit 和 MSVC 的 x64 PowerShell 7.2+ 中运行 `pwsh -File scripts/package-windows.ps1`，即可在 `_build/dist` 得到版本化 ZIP 和外部 SHA-256 文件。包内含原生程序、自制样例、运行说明、许可证和逐文件校验清单。脚本从提取的文件实际运行 J108 与 J109，并验证退出码和错行诊断后才交付 ZIP。打包命令本身成功时退出 0，可用于发行流水线。同一工具链下采用确定性链接、固定 ZIP 顺序和时间戳，可通过两次独立构建比对散列。
+在含有 MoonBit 和 MSVC 的 x64 PowerShell 7.2+ 中运行 `pwsh -File scripts/package-windows.ps1`，即可在 `_build/dist` 得到版本化 ZIP 和外部 SHA-256 文件。包内含原生程序、自制样例、运行说明、许可证和逐文件校验清单。脚本在解压目录实际运行 J108、J109 与参观手册引文样例，核对退出码、错行诊断与命中原文。打包命令本身成功时退出 0，可用于发行流水线。同一工具链下采用确定性链接、固定 ZIP 顺序和时间戳，可通过两次独立构建比对散列。
 
 ## 接入自己的材料
 
@@ -87,7 +112,7 @@ Copy-Item _build/native/release/build/cmd/check/check.exe bin/suzhi-check.exe
 
 图谱声明了显示出处时，优先对照 IR 的 `cite`。Excel 单元格缺少 `cite` 时可由工作表、列键、行号重建地址。其他来源缺少独立出处时报告 `CITE_UNVERIFIABLE / review`，同时保留引文比对结果。
 
-引文规则按顺序执行 NFKC、统一横线、合并空白、去首尾空白与码点截断。保留数字、负号、单位和否定词。比对对象是图谱引文和 IR 中指定位置的文字；原始 Office 文件的解析质量、自然语言结论的语义和步骤间的因果关系仍需人工判断。
+`verify` 按顺序执行 NFKC、统一横线、合并空白、去首尾空白与码点截断。保留数字、负号、单位和否定词。比对对象是图谱引文和 IR 中指定位置的文字。原始 Office 文件的解析质量、自然语言结论的语义和步骤间的因果关系仍需人工判断。
 
 ## 报告与退出码
 
@@ -118,7 +143,9 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 }
 ```
 
-独立模块 [audit-client](examples/library-client) 通过自身 `moon.mod` 声明依赖。进入其目录运行 `moon run --target native .`，输出 `S1 QUOTE_MISMATCH：已归档 / 待归档`。`moon test --target native -p example/audit-client` 会从库外断言报告状态和期望、实际字段。示例的 `moon.work` 使用同次检出的库源码。
+只核对短引文时调用 `@checker.verify_refs(materials, { name: "refs", value: refs })`，其中 `materials` 是上例的材料数组，`refs` 是已解析的 JSON 数组。返回类型为 `@checker.RefReport`。
+
+独立模块 [audit-client](examples/library-client) 通过自身 `moon.mod` 声明依赖。进入其目录运行 `moon run --target native .`，输出 `S1 QUOTE_MISMATCH：已归档 / 待归档`。`moon test --target native -p example/audit-client` 会从库外断言报告状态、期望与实际字段，并用短引文范围截取原文。示例的 `moon.work` 使用同次检出的库源码。
 
 ## 验收记录
 
@@ -126,8 +153,8 @@ fn check_inputs(graph : Json, ir : Array[Json], chain : Json) -> Json raise @che
 | --- | --- |
 | 工具链 | `moon 0.1.20261126 (ccd306a)`，`moonc v1.0.0-rc1+3c0520448`，配套 `moonbitlang/core`。 |
 | 规范化 | `moonbit-community/unicode-normalization 0.8.1` 与 `unicode-data 0.8.1`，包声明 Apache-2.0、Unicode 18.0.0。已用上游 `clean`（Python 3.13.14、Unicode 15.1）生成固定样例，覆盖全角、中英混排、横线、组合字符和非 BMP。两版 Unicode 的所有码点未做穷举比对。 |
-| 核心测试 | 已运行，6/6 通过。包括 240 码点边界、句子两种偏移、同段重复句和内存库调用。 |
-| 原生 CLI | 已运行，99/99 场景通过。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
+| 核心与库外测试 | 核心 11/11，库外调用 2/2。包括 240 码点边界、两种句子偏移、重复句、文档隔离、隐藏内容和原文高亮范围。 |
+| 原生 CLI | 源码构建和解压后的 Windows 程序各通过 112/112 场景。直接断言子进程的 0、1、2、3 退出码、输出通道、字段、顺序与重复运行结果。 |
 | 本地演示图谱 | 用一份图谱和六份 IR 核对 363 条有直接事件或关系引用的证据，全部通过。仅把其中 13 条 PDF 段落的页码加一，13 条均报错页。另用临时关系单测 3,309 条没有直接引用的证据，均通过定位和引文检查。37 条列表项中 7 条有直接引用，9 条图注均只测了定位和引文。仓库仅包含自制样例。 |
 | 源码复现 | 已在 Windows 的新本地 Git 检出中执行 native 检查、测试、构建、CLI 验收及 J108/J109 两条演示命令。 |
 | 跨平台 CI | [Windows 与 Linux 双端通过记录](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/runs/46900142779)。每次推送在 Windows Server 2022 和 Ubuntu 24.04 构建，并运行核心、CLI 验收与库外调用方测试。各次执行结果见 [Native verification](https://github.com/alltwobnice-web/suzhi-evidence-check/actions/workflows/native.yml)。macOS 尚未验证。 |

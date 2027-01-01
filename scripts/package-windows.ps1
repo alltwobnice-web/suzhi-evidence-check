@@ -38,6 +38,7 @@ try {
     $samples = @(
         'basic/graph.json','basic/chain.json','basic/ir/D01.json',
         'basic/graph-wrong-row.json','basic/chain-wrong-row.json',
+        'refs/refs.json','refs/issues.json','refs/ir/handbook.json',
         'multistep/graph.json','multistep/chain.json','multistep/ir/report.json','multistep/expected-report.json'
     )
     foreach ($sample in $samples) {
@@ -77,6 +78,12 @@ try {
                 }
             }
         }
+        $output = & ./suzhi-check.exe verify-refs --refs examples/refs/refs.json --ir-dir examples/refs/ir --format json
+        $exitCode = $LASTEXITCODE
+        $result = $output | ConvertFrom-Json
+        if ($exitCode -ne 0 -or $result.summary.pass -ne 2 -or $result.refs[0].span.raw_quote -cne "集合点`n设在 2 号门") {
+            throw 'Unpacked excerpt verification failed'
+        }
     } finally { Pop-Location }
     $destination = Join-Path $out $name
     $zipHash = (Get-FileHash -LiteralPath $archivePath).Hash.ToLowerInvariant()
@@ -90,5 +97,5 @@ try {
 }
 
 # The J109 child deliberately returns 1. Publish the packager's own success
-# after extraction, checksum verification and both expected child exits.
+# after extraction, checksum verification and all expected child exits.
 exit 0

@@ -1,0 +1,6 @@
+[
+  { "doc_id": "H", "block": "H:notice", "loc": { "page": 4 }, "quote": "集合点设在2号门" },
+  { "doc_id": "H", "block": "H:times", "quote": "试运行" },
+  { "doc_id": "H", "block": "H:notice", "quote": "周六试运行" },
+  { "doc_id": "H", "block": "H:times", "loc": { "page": 4 }, "quote": "周六试运行" }
+]

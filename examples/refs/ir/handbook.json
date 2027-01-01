@@ -1,0 +1,15 @@
+{
+  "ir_version": "0.3",
+  "doc": { "doc_id": "H", "format": "pdf" },
+  "blocks": [
+    {
+      "id": "H:notice", "type": "list_item", "loc": { "page": 4 },
+      "cite": "参观手册第4页", "text": "📌 集合点\n设在 2 号门。"
+    },
+    {
+      "id": "H:times", "type": "paragraph", "loc": { "page": 5 },
+      "cite": "参观手册第5页", "text": "周五试运行，周六试运行。"
+    }
+  ],
+  "tables": []
+}

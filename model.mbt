@@ -100,35 +100,68 @@ pub struct Report {
 }
 
 ///|
-pub fn Report::text(self : Report) -> String {
+fn checks_status(checks : Array[Check]) -> Status {
+  checks.fold(init=Pass, (status, check) => status.combine(check.status))
+}
+
+///|
+fn summarize(items : Iter[Status]) -> (Status, Summary) {
+  let mut pass = 0
+  let mut fail_count = 0
+  let mut review = 0
+  let mut status = Pass
+  for item in items {
+    status = status.combine(item)
+    match item {
+      Pass => pass += 1
+      Fail => fail_count += 1
+      Review => review += 1
+    }
+  }
+  (status, { pass, fail: fail_count, review, })
+}
+
+///|
+fn Summary::header(self : Summary, status : Status) -> StringBuilder {
   let out = StringBuilder()
   out.write_string(
-    "\{self.status.label()}  通过 \{self.summary.pass}，失败 \{self.summary.fail}，待复核 \{self.summary.review}",
+    "\{status.label()}  通过 \{self.pass}，失败 \{self.fail}，待复核 \{self.review}",
   )
+  out
+}
+
+///|
+pub fn Report::text(self : Report) -> String {
+  let out = self.summary.header(self.status)
   for s in self.steps {
     out.write_string(
       "\n\{s.step_id} [\{s.status.label()}] \{s.claim} (\{s.target.kind} \{s.target.id})",
     )
-    for c in s.checks {
-      out.write_string("\n  \{c.code} [\{c.status.label()}] \{c.message}")
-      if c.evidence_id is Some(id) {
-        out.write_string("  证据 \{id}")
-      }
-      if c.doc is Some(doc) {
-        out.write_string("  文档 \{doc}")
-      }
-      if c.cite is Some(cite) {
-        out.write_string("  出处 \{cite}")
-      }
-      if c.expected is Some(s) {
-        out.write_string("\n    期望 \{Json::string(s).stringify()}")
-      }
-      if c.observed is Some(s) {
-        out.write_string("\n    实际 \{Json::string(s).stringify()}")
-      }
-    }
+    write_checks(out, s.checks)
   }
   out.to_string()
+}
+
+///|
+fn write_checks(out : StringBuilder, checks : Array[Check]) -> Unit {
+  for c in checks {
+    out.write_string("\n  \{c.code} [\{c.status.label()}] \{c.message}")
+    if c.evidence_id is Some(id) {
+      out.write_string("  证据 \{id}")
+    }
+    if c.doc is Some(doc) {
+      out.write_string("  文档 \{doc}")
+    }
+    if c.cite is Some(cite) {
+      out.write_string("  出处 \{cite}")
+    }
+    if c.expected is Some(s) {
+      out.write_string("\n    期望 \{Json::string(s).stringify()}")
+    }
+    if c.observed is Some(s) {
+      out.write_string("\n    实际 \{Json::string(s).stringify()}")
+    }
+  }
 }
 
 ///|

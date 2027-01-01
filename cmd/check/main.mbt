@@ -1,25 +1,36 @@
 ///|
-let usage = "suzhi-check verify --graph <file> --ir-dir <dir> --chain <file> [--format text|json]"
+let usage = "suzhi-check verify --graph <file> --ir-dir <dir> --chain <file> [--format text|json]\nsuzhi-check verify-refs --refs <file> --ir-dir <dir> [--format text|json]"
+
+///|
+priv enum Command {
+  Verify(String, String)
+  VerifyRefs(String)
+}
 
 ///|
 priv struct Options {
-  graph : String
+  command : Command
   ir_dir : String
-  chain : String
   format : String
 }
 
 ///|
 fn options(args : ArrayView[String]) -> Options raise {
-  guard args is ["verify", .. rest] else { fail(usage) }
+  guard args is [command, .. rest] && command is ("verify" | "verify-refs") else {
+    fail(usage)
+  }
+  let specific = if command == "verify" {
+    ["--graph", "--chain"]
+  } else {
+    ["--refs"]
+  }
   let flags : Map[String, String] = Map([])
   for remaining = rest {
     match remaining {
       [] => break
       [flag, value, .. tail] => {
-        guard flag == "--graph" ||
+        guard specific.contains(flag) ||
           flag == "--ir-dir" ||
-          flag == "--chain" ||
           flag == "--format" else {
           fail("未知参数 \{flag}\n\{usage}")
         }
@@ -43,9 +54,12 @@ fn options(args : ArrayView[String]) -> Options raise {
     fail("--format 需要 text 或 json")
   }
   {
-    graph: require_flag("--graph"),
+    command: if command == "verify" {
+      Verify(require_flag("--graph"), require_flag("--chain"))
+    } else {
+      VerifyRefs(require_flag("--refs"))
+    },
     ir_dir: require_flag("--ir-dir"),
-    chain: require_flag("--chain"),
     format,
   }
 }
@@ -67,13 +81,11 @@ async fn read_source(path : String) -> @checker.Source {
 ///|
 async fn run() -> Int32 {
   let args = @env.args()[1:]
-  if args is (["--help"] | ["-h"] | ["verify", "--help"]) {
+  if args is (["--help"] | ["-h"] | ["verify" | "verify-refs", "--help"]) {
     @stdio.stdout.text.write(usage + "\n")
     return 0
   }
   let opt = options(args)
-  let graph = read_source(opt.graph)
-  let chain = read_source(opt.chain)
   let ir = []
   let names = @fs.readdir(opt.ir_dir, sort=true, include_hidden=true) catch {
     e => fail("\{opt.ir_dir} 无法读取 IR 目录 \{e}")
@@ -89,14 +101,33 @@ async fn run() -> Int32 {
       }
     }
   }
-  let report = @checker.verify(graph, ir, chain)
-  let output = if opt.format == "json" {
-    @json.to_json(report).stringify()
-  } else {
-    report.text()
+  let json = opt.format == "json"
+  let (status, output) = match opt.command {
+    Verify(graph, chain) => {
+      let report = @checker.verify(read_source(graph), ir, read_source(chain))
+      (
+        report.status,
+        if json {
+          @json.to_json(report).stringify()
+        } else {
+          report.text()
+        },
+      )
+    }
+    VerifyRefs(path) => {
+      let report = @checker.verify_refs(ir, read_source(path))
+      (
+        report.status,
+        if json {
+          @json.to_json(report).stringify()
+        } else {
+          report.text()
+        },
+      )
+    }
   }
   @stdio.stdout.text.write(output + "\n")
-  report.status.exit_code()
+  status.exit_code()
 }
 
 ///|

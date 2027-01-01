@@ -8,6 +8,8 @@ import {
 // Values
 pub fn verify(Source, Array[Source], Source) -> Report raise InputError
 
+pub fn verify_refs(Array[Source], Source) -> RefReport raise InputError
+
 // Errors
 pub(all) suberror InputError {
   InputError(String)
@@ -25,6 +27,32 @@ pub struct Check {
   observed : String?
 }
 pub impl @json.ToJson for Check
+
+#derive(@json.ToJson)
+pub struct QuoteSpan {
+  start_utf16 : Int32
+  end_utf16 : Int32
+  raw_quote : String
+}
+
+#derive(@json.ToJson)
+pub struct RefReport {
+  schema : String
+  status : Status
+  summary : Summary
+  refs : Array[RefResult]
+}
+pub fn RefReport::text(Self) -> String
+
+#derive(@json.ToJson)
+pub struct RefResult {
+  doc_id : String
+  block : String
+  quote : String
+  status : Status
+  span : QuoteSpan?
+  checks : Array[Check]
+}
 
 #derive(@json.ToJson)
 pub struct Report {

@@ -1,11 +1,8 @@
 ///|
-fn compare_text(
+fn compare_cite(
   ir : Node,
-  raw : String?,
-  expected : String?,
   origin : Origin,
   checks : Array[Check],
-  offset? : Int32,
   address? : String,
 ) -> Unit raise InputError {
   let ir_cite : String? = ir.optional("cite")
@@ -20,7 +17,7 @@ fn compare_text(
           origin.check(
             "LOCATION_MISMATCH",
             Fail,
-            "图谱显示出处与来源位置不同",
+            "声明的显示出处与来源位置不同",
             expected=graph_cite,
             observed=actual,
           ),
@@ -38,6 +35,19 @@ fn compare_text(
       _ => ()
     }
   }
+}
+
+///|
+fn compare_text(
+  ir : Node,
+  raw : String?,
+  expected : String?,
+  origin : Origin,
+  checks : Array[Check],
+  offset? : Int32,
+  address? : String,
+) -> Unit raise InputError {
+  compare_cite(ir, origin, checks, address?)
   guard raw is Some(text) else {
     checks.push(
       origin.check(
@@ -65,6 +75,11 @@ fn compare_text(
       ),
     )
   }
+}
+
+///|
+fn plain_block(kind : String) -> Bool {
+  kind is ("paragraph" | "caption" | "list_item" | "heading")
 }
 
 ///|
@@ -143,7 +158,7 @@ fn verify_reference(
     Some(_) => format
     None => source.bind(ir => ir.format)
   }
-  let plain = kind is ("paragraph" | "caption" | "list_item" | "heading")
+  let plain = plain_block(kind)
   if !plain &&
     !(kind == "shape_text" && source_format == Some("pptx")) &&
     !((kind == "table_cell" || kind == "table_row") &&
@@ -269,15 +284,11 @@ fn verify_step(
       ),
     )
   }
-  let mut status = Pass
-  for check in checks {
-    status = status.combine(check.status)
-  }
   {
     step_id: step.step_id,
     claim: step.claim,
     target: step.target,
-    status,
+    status: checks_status(checks),
     checks,
   }
 }
@@ -291,25 +302,7 @@ pub fn verify(
 ) -> Report raise InputError {
   let graph = read_graph(graph.root())
   let ir = read_ir(ir)
-  let steps = []
-  let mut pass = 0
-  let mut fail_count = 0
-  let mut review = 0
-  let mut status = Pass
-  for step in read_steps(chain.root()) {
-    let result = verify_step(step, graph, ir)
-    status = status.combine(result.status)
-    match result.status {
-      Pass => pass += 1
-      Fail => fail_count += 1
-      Review => review += 1
-    }
-    steps.push(result)
-  }
-  {
-    schema: "suzhi-check/1",
-    status,
-    summary: { pass, fail: fail_count, review, },
-    steps,
-  }
+  let steps = read_steps(chain.root()).map(step => verify_step(step, graph, ir))
+  let (status, summary) = summarize(steps.iter().map(s => s.status))
+  { schema: "suzhi-check/1", status, summary, steps, }
 }
